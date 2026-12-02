@@ -1,0 +1,120 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ObraControl</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f5f7;color:#202a35}
+header{background:#142d27;color:white;padding:25px 20px;border-radius:0 0 20px 20px}
+header h1{margin:0;font-size:27px}
+header p{margin:7px 0 0;color:#c8d8d0}
+main{padding:20px;max-width:600px;margin:auto}
+h2{font-size:19px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.card{background:white;padding:20px 14px;border-radius:13px;border:1px solid #e1e7e4;cursor:pointer}
+.card strong{display:block;margin-top:10px;font-size:16px}
+.card span{font-size:27px}
+.card p{font-size:12px;color:#68756f;margin-bottom:0}
+.panel{background:white;padding:18px;border-radius:13px;margin-top:20px}
+button{background:#176b4b;color:white;border:0;border-radius:9px;padding:13px;width:100%;font-size:15px;margin-top:10px}
+input,textarea{width:100%;padding:13px;margin:7px 0;border:1px solid #ccd5d0;border-radius:8px;font-size:15px}
+.hidden{display:none}
+.item{padding:12px;border-bottom:1px solid #eee}
+</style>
+</head>
+<body>
+<header>
+<h1>ObraControl</h1>
+<p>Gestión simple para profesionales de la construcción</p>
+</header>
+<main>
+<h2>Panel principal</h2>
+<div class="grid">
+<div class="card" onclick="openSection('clientes')"><span>👥</span><strong>Clientes</strong><p>Administrar contactos</p></div>
+<div class="card" onclick="openSection('presupuestos')"><span>📋</span><strong>Presupuestos</strong><p>Crear presupuestos</p></div>
+<div class="card" onclick="openSection('materiales')"><span>🧱</span><strong>Materiales</strong><p>Controlar costos</p></div>
+<div class="card" onclick="openSection('pagos')"><span>💰</span><strong>Pagos</strong><p>Controlar cobros</p></div>
+</div>
+
+<div id="inicio" class="panel">
+<h2>Bienvenido a ObraControl</h2>
+<p>Organizá tus trabajos, clientes y presupuestos desde un solo lugar.</p>
+</div>
+
+<div id="clientes" class="panel hidden">
+<h2>Nuevo cliente</h2>
+<input id="nombreCliente" placeholder="Nombre del cliente">
+<input id="telefonoCliente" placeholder="Teléfono">
+<input id="ciudadCliente" placeholder="Ciudad">
+<button onclick="guardar('clientes',['nombreCliente','telefonoCliente','ciudadCliente'])">Guardar cliente</button>
+<div id="listaClientes"></div>
+</div>
+
+<div id="presupuestos" class="panel hidden">
+<h2>Nuevo presupuesto</h2>
+<input id="trabajo" placeholder="Descripción del trabajo">
+<input id="manoObra" type="number" placeholder="Mano de obra $">
+<input id="costoMaterial" type="number" placeholder="Materiales $">
+<button onclick="guardarPresupuesto()">Calcular y guardar</button>
+<div id="listaPresupuestos"></div>
+</div>
+
+<div id="materiales" class="panel hidden">
+<h2>Nuevo material</h2>
+<input id="nombreMaterial" placeholder="Nombre del material">
+<input id="cantidadMaterial" type="number" placeholder="Cantidad">
+<input id="precioMaterial" type="number" placeholder="Precio unitario $">
+<button onclick="guardar('materiales',['nombreMaterial','cantidadMaterial','precioMaterial'])">Guardar material</button>
+<div id="listaMateriales"></div>
+</div>
+
+<div id="pagos" class="panel hidden">
+<h2>Registrar pago</h2>
+<input id="conceptoPago" placeholder="Concepto o cliente">
+<input id="importePago" type="number" placeholder="Importe $">
+<button onclick="guardar('pagos',['conceptoPago','importePago'])">Guardar pago</button>
+<div id="listaPagos"></div>
+</div>
+</main>
+<script>
+function openSection(id){
+document.querySelectorAll('main .panel').forEach(p=>p.classList.add('hidden'));
+document.getElementById(id).classList.remove('hidden');
+}
+function guardar(tipo,ids){
+let valores=ids.map(id=>document.getElementById(id).value.trim());
+if(valores.some(v=>!v)){alert('Completá todos los campos');return}
+let datos=JSON.parse(localStorage.getItem(tipo)||'[]');
+datos.push(valores);
+localStorage.setItem(tipo,JSON.stringify(datos));
+mostrar(tipo);
+ids.forEach(id=>document.getElementById(id).value='');
+alert('Guardado en este dispositivo');
+}
+function guardarPresupuesto(){
+let trabajo=document.getElementById('trabajo').value.trim();
+let mano=Number(document.getElementById('manoObra').value);
+let material=Number(document.getElementById('costoMaterial').value);
+if(!trabajo){alert('Escribí la descripción del trabajo');return}
+let datos=JSON.parse(localStorage.getItem('presupuestos')||'[]');
+datos.push([trabajo,mano,material,mano+material]);
+localStorage.setItem('presupuestos',JSON.stringify(datos));
+mostrar('presupuestos');
+document.getElementById('trabajo').value='';
+document.getElementById('manoObra').value='';
+document.getElementById('costoMaterial').value='';
+}
+function mostrar(tipo){
+let id='lista'+tipo.charAt(0).toUpperCase()+tipo.slice(1);
+let lista=document.getElementById(id);
+if(!lista)return;
+let datos=JSON.parse(localStorage.getItem(tipo)||'[]');
+lista.innerHTML=datos.map(d=>'<div class="item">'+d.map(x=>String(x)).join(' — ')+(tipo==='presupuestos'?' — Total: $'+d[3]:'')+'</div>').join('');
+}
+['clientes','presupuestos','materiales','pagos'].forEach(mostrar);
+</script>
+</body>
+</html>
