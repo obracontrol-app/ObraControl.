@@ -2,12 +2,14 @@
 
 <!DOCTYPE html>
 <html lang="es">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ObraControl</title>
+
 <script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
 <style>
 body{font-family:Arial,sans-serif;background:#f3f5f8;color:#172033}
 .panel{background:white;border-radius:14px;padding:16px;box-shadow:0 2px 10px #0000000a}
@@ -23,111 +25,151 @@ button{cursor:pointer}
 .hidden{display:none!important}
 </style>
 </head>
+
 <body>
+
 <header class="bg-slate-900 text-white p-4">
-  <div class="max-w-5xl mx-auto flex justify-between items-center">
-    <div>
-      <h1 class="text-2xl font-bold">ObraControl</h1>
-      <p class="text-xs text-slate-300">Gestioná tus trabajos y presupuestos</p>
-    </div>
-    <span class="text-xs bg-blue-900 px-3 py-2 rounded-full">VERSIÓN 1.0</span>
-  </div>
+<div class="max-w-5xl mx-auto flex justify-between items-center">
+<div>
+<h1 class="text-2xl font-bold">ObraControl</h1>
+<p class="text-xs text-slate-300">Gestioná tus trabajos y presupuestos</p>
+</div>
+<span class="text-xs bg-blue-900 px-3 py-2 rounded-full">VERSIÓN 1.1</span>
+</div>
 </header>
 
 <main class="max-w-5xl mx-auto p-3 sm:p-5">
 
 <section id="auth" class="panel max-w-md mx-auto mt-8">
-  <h2 class="text-xl font-bold mb-2">Ingresar a ObraControl</h2>
-  <p class="text-sm text-slate-500 mb-4">Creá tu cuenta o ingresá para administrar tu negocio.</p>
-  <form id="authForm" class="space-y-3">
-    <div><label>Correo electrónico</label><input id="email" type="email" required placeholder="tu correo"></div>
-    <div><label>Contraseña</label><input id="password" type="password" minlength="6" required placeholder="Mínimo 6 caracteres"></div>
-    <button class="primary w-full" type="submit" id="loginBtn">Ingresar</button>
-    <button class="secondary w-full" type="button" id="signupBtn">Crear cuenta</button>
-  </form>
-  <p id="authMessage" class="text-sm mt-4"></p>
+<h2 class="text-xl font-bold mb-2">Ingresar a ObraControl</h2>
+<p class="text-sm text-slate-500 mb-4">Creá tu cuenta o ingresá para administrar tu negocio.</p>
+
+<form id="authForm" class="space-y-3">
+<div>
+<label>Correo electrónico</label>
+<input id="email" type="email" required placeholder="Tu correo">
+</div>
+<div>
+<label>Contraseña</label>
+<input id="password" type="password" minlength="6" required placeholder="Mínimo 6 caracteres">
+</div>
+<button class="primary w-full" type="submit" id="loginBtn">Ingresar</button>
+<button class="secondary w-full" type="button" id="signupBtn">Crear cuenta</button>
+</form>
+<p id="authMessage" class="text-sm mt-4"></p>
 </section>
 
 <section id="app" class="hidden">
-  <div class="flex justify-between items-center gap-3 my-4">
-    <div><p class="text-xs text-slate-500">Sesión iniciada</p><p id="userEmail" class="font-semibold text-sm"></p></div>
-    <button id="logoutBtn" class="secondary text-sm">Cerrar sesión</button>
-  </div>
 
-  <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-    <div class="panel"><p class="text-xs text-slate-500">Clientes</p><p id="countClients" class="text-2xl font-bold">0</p></div>
-    <div class="panel"><p class="text-xs text-slate-500">Presupuestos</p><p id="countBudgets" class="text-2xl font-bold">0</p></div>
-    <div class="panel"><p class="text-xs text-slate-500">Materiales</p><p id="countMaterials" class="text-2xl font-bold">0</p></div>
-    <div class="panel"><p class="text-xs text-slate-500">Pagos registrados</p><p id="countPayments" class="text-2xl font-bold">0</p></div>
-  </div>
+<div class="flex justify-between items-center gap-3 my-4">
+<div>
+<p class="text-xs text-slate-500">Sesión iniciada</p>
+<p id="userEmail" class="font-semibold text-sm"></p>
+</div>
+<button id="logoutBtn" class="secondary text-sm">Cerrar sesión</button>
+</div>
 
-  <nav class="flex flex-wrap gap-2 mb-4">
-    <button class="navbtn active" data-tab="clients">Clientes</button>
-    <button class="navbtn" data-tab="budgets">Presupuestos</button>
-    <button class="navbtn" data-tab="materials">Materiales</button>
-    <button class="navbtn" data-tab="payments">Pagos</button>
-  </nav>
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+<div class="panel"><p class="text-xs text-slate-500">Clientes</p><p id="countClients" class="text-2xl font-bold">0</p></div>
+<div class="panel"><p class="text-xs text-slate-500">Presupuestos</p><p id="countBudgets" class="text-2xl font-bold">0</p></div>
+<div class="panel"><p class="text-xs text-slate-500">Materiales</p><p id="countMaterials" class="text-2xl font-bold">0</p></div>
+<div class="panel"><p class="text-xs text-slate-500">Pagos registrados</p><p id="countPayments" class="text-2xl font-bold">0</p></div>
+</div>
 
-  <section id="tab-clients" class="tab panel">
-    <h2 class="text-xl font-bold mb-3">Mis clientes</h2>
-    <form id="clientForm" class="space-y-3">
-      <div><label>Nombre del cliente *</label><input id="clientName" required placeholder="Nombre y apellido"></div>
-      <div><label>Teléfono</label><input id="clientPhone" placeholder="Teléfono"></div>
-      <div><label>Localidad</label><input id="clientCity" placeholder="Localidad"></div>
-      <div><label>Notas</label><textarea id="clientNotes" rows="2" placeholder="Detalles del cliente"></textarea></div>
-      <button class="primary w-full">Guardar cliente</button>
-    </form>
-    <h3 class="font-bold mt-6 mb-2">Clientes registrados</h3>
-    <div id="clientsList"></div>
-  </section>
+<nav class="flex flex-wrap gap-2 mb-4">
+<button class="navbtn active" data-tab="clients">Clientes</button>
+<button class="navbtn" data-tab="budgets">Presupuestos</button>
+<button class="navbtn" data-tab="materials">Materiales</button>
+<button class="navbtn" data-tab="payments">Pagos</button>
+</nav>
 
-  <section id="tab-budgets" class="tab panel hidden">
-    <h2 class="text-xl font-bold mb-3">Crear presupuesto</h2>
-    <form id="budgetForm" class="space-y-3">
-      <div><label>Descripción del trabajo *</label><input id="budgetDescription" required placeholder="Ej. Pintura de vivienda"></div>
-      <div><label>Cliente (opcional)</label><select id="budgetClient"><option value="">Sin cliente asociado</option></select></div>
-      <div><label>Mano de obra ($)</label><input id="budgetLabor" type="number" min="0" step="0.01" value="0"></div>
-      <div><label>Materiales ($)</label><input id="budgetMaterials" type="number" min="0" step="0.01" value="0"></div>
-      <div class="bg-slate-100 p-3 rounded-lg">
-        <p class="text-sm text-slate-500">Total estimado</p>
-        <p id="budgetPreview" class="text-2xl font-bold">$0</p>
-      </div>
-      <div><label>Notas</label><textarea id="budgetNotes" rows="2" placeholder="Detalles y condiciones"></textarea></div>
-      <button class="primary w-full">Guardar presupuesto</button>
-    </form>
-    <h3 class="font-bold mt-6 mb-2">Mis presupuestos</h3>
-    <div id="budgetsList"></div>
-  </section>
+<section id="tab-clients" class="tab panel">
+<h2 class="text-xl font-bold mb-3">Mis clientes</h2>
 
-  <section id="tab-materials" class="tab panel hidden">
-    <h2 class="text-xl font-bold mb-3">Materiales</h2>
-    <form id="materialForm" class="space-y-3">
-      <div><label>Nombre del material *</label><input id="materialName" required placeholder="Ej. Pintura látex"></div>
-      <div class="grid grid-cols-2 gap-3">
-        <div><label>Cantidad</label><input id="materialQuantity" type="number" min="0.01" step="0.01" value="1" required></div>
-        <div><label>Unidad</label><select id="materialUnit"><option>unidad</option><option>litro</option><option>kilo</option><option>bolsa</option><option>metro</option><option>m²</option><option>caja</option><option>rollo</option></select></div>
-      </div>
-      <div><label>Precio por unidad ($)</label><input id="materialPrice" type="number" min="0" step="0.01" value="0"></div>
-      <button class="primary w-full">Guardar material</button>
-    </form>
-    <h3 class="font-bold mt-6 mb-2">Materiales registrados</h3>
-    <div id="materialsList"></div>
-  </section>
+<form id="clientForm" class="space-y-3">
+<div><label>Nombre del cliente *</label><input id="clientName" required placeholder="Nombre y apellido"></div>
+<div><label>Teléfono</label><input id="clientPhone" placeholder="Teléfono"></div>
+<div><label>Localidad</label><input id="clientCity" placeholder="Localidad"></div>
+<div><label>Notas</label><textarea id="clientNotes" rows="2" placeholder="Detalles del cliente"></textarea></div>
+<button class="primary w-full">Guardar cliente</button>
+</form>
 
-  <section id="tab-payments" class="tab panel hidden">
-    <h2 class="text-xl font-bold mb-3">Registrar pago</h2>
-    <form id="paymentForm" class="space-y-3">
-      <div><label>Importe recibido ($) *</label><input id="paymentAmount" type="number" min="0.01" step="0.01" required placeholder="Ej. 50000"></div>
-      <div><label>Fecha del pago</label><input id="paymentDate" type="date" required></div>
-      <div><label>Presupuesto asociado (opcional)</label><select id="paymentBudget"><option value="">Sin presupuesto asociado</option></select></div>
-      <div><label>Descripción</label><input id="paymentDescription" placeholder="Ej. Seña / anticipo / saldo"></div>
-      <button class="primary w-full">Guardar pago</button>
-    </form>
-    <h3 class="font-bold mt-6 mb-2">Pagos registrados</h3>
-    <div id="paymentsList"></div>
-  </section>
+<h3 class="font-bold mt-6 mb-2">Clientes registrados</h3>
+<div id="clientsList"></div>
+</section>
 
-  <p id="appMessage" class="text-sm mt-4"></p>
+<section id="tab-budgets" class="tab panel hidden">
+<h2 class="text-xl font-bold mb-3">Crear presupuesto</h2>
+
+<form id="budgetForm" class="space-y-3">
+<div><label>Descripción del trabajo *</label><input id="budgetDescription" required placeholder="Ej. Pintura de vivienda"></div>
+
+<div>
+<label>Cliente (opcional)</label>
+<select id="budgetClient"><option value="">Sin cliente asociado</option></select>
+</div>
+
+<div><label>Mano de obra ($)</label><input id="budgetLabor" type="number" min="0" step="0.01" value="0"></div>
+<div><label>Materiales ($)</label><input id="budgetMaterials" type="number" min="0" step="0.01" value="0"></div>
+
+<div class="bg-slate-100 p-3 rounded-lg">
+<p class="text-sm text-slate-500">Total estimado</p>
+<p id="budgetPreview" class="text-2xl font-bold">$0</p>
+</div>
+
+<div><label>Notas</label><textarea id="budgetNotes" rows="2" placeholder="Detalles y condiciones"></textarea></div>
+<button class="primary w-full">Guardar presupuesto</button>
+</form>
+
+<h3 class="font-bold mt-6 mb-2">Mis presupuestos</h3>
+<div id="budgetsList"></div>
+</section>
+
+<section id="tab-materials" class="tab panel hidden">
+<h2 class="text-xl font-bold mb-3">Materiales</h2>
+
+<form id="materialForm" class="space-y-3">
+<div><label>Nombre del material *</label><input id="materialName" required placeholder="Ej. Pintura látex"></div>
+
+<div class="grid grid-cols-2 gap-3">
+<div><label>Cantidad</label><input id="materialQuantity" type="number" min="0.01" step="0.01" value="1" required></div>
+<div>
+<label>Unidad</label>
+<select id="materialUnit">
+<option>unidad</option><option>litro</option><option>kilo</option><option>bolsa</option><option>metro</option><option>m²</option><option>caja</option><option>rollo</option>
+</select>
+</div>
+</div>
+
+<div><label>Precio por unidad ($)</label><input id="materialPrice" type="number" min="0" step="0.01" value="0"></div>
+<button class="primary w-full">Guardar material</button>
+</form>
+
+<h3 class="font-bold mt-6 mb-2">Materiales registrados</h3>
+<div id="materialsList"></div>
+</section>
+
+<section id="tab-payments" class="tab panel hidden">
+<h2 class="text-xl font-bold mb-3">Registrar pago</h2>
+
+<form id="paymentForm" class="space-y-3">
+<div><label>Importe recibido ($) *</label><input id="paymentAmount" type="number" min="0.01" step="0.01" required placeholder="Ej. 50000"></div>
+<div><label>Fecha del pago</label><input id="paymentDate" type="date" required></div>
+
+<div>
+<label>Presupuesto asociado (opcional)</label>
+<select id="paymentBudget"><option value="">Sin presupuesto asociado</option></select>
+</div>
+
+<div><label>Descripción</label><input id="paymentDescription" placeholder="Ej. Seña / anticipo / saldo"></div>
+<button class="primary w-full">Guardar pago</button>
+</form>
+
+<h3 class="font-bold mt-6 mb-2">Pagos registrados</h3>
+<div id="paymentsList"></div>
+</section>
+
+<p id="appMessage" class="text-sm mt-4"></p>
 </section>
 </main>
 
@@ -135,8 +177,8 @@ button{cursor:pointer}
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const supabase = createClient(
-  'https://uprvpspbbvywfhkyogiu.supabase.co',
-  'sb_publishable_1oGd-6Zof5H-GkTasQ8gfA_Z3MLw-UG'
+'https://uprvpspbbvywfhkyogiu.supabase.co',
+'sb_publishable_1oGd-6Zof5H-GkTasQ8gfA_Z3MLw-UG'
 );
 
 let currentUser = null;
@@ -146,229 +188,459 @@ let materials = [];
 let payments = [];
 
 const $ = id => document.getElementById(id);
+
 const money = value => new Intl.NumberFormat('es-AR',{
-  style:'currency',currency:'ARS',maximumFractionDigits:2
+style:'currency',
+currency:'ARS',
+maximumFractionDigits:2
 }).format(Number(value || 0));
 
-const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({
-  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({
+'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
 }[c]));
 
-function message(text, error=false) {
-  $('appMessage').textContent = text;
-  $('appMessage').className = 'text-sm mt-4 ' + (error ? 'text-red-600' : 'text-green-700');
-}
-function authMessage(text, error=false) {
-  $('authMessage').textContent = text;
-  $('authMessage').className = 'text-sm mt-4 ' + (error ? 'text-red-600' : 'text-green-700');
-}
-function showApp(user) {
-  currentUser = user;
-  $('auth').classList.add('hidden');
-  $('app').classList.remove('hidden');
-  $('userEmail').textContent = user.email || '';
-  $('paymentDate').value = new Date().toLocaleDateString('en-CA');
-  loadData();
-}
-function showAuth() {
-  currentUser = null;
-  $('app').classList.add('hidden');
-  $('auth').classList.remove('hidden');
+function message(text,error=false){
+$('appMessage').textContent=text;
+$('appMessage').className='text-sm mt-4 '+(error?'text-red-600':'text-green-700');
 }
 
-async function loadData() {
-  if (!currentUser) return;
-  message('Cargando tus datos...');
-  const uid = currentUser.id;
-
-  const results = await Promise.all([
-    supabase.from('clients').select('*').eq('user_id',uid).order('created_at',{ascending:false}),
-    supabase.from('budgets').select('*').eq('user_id',uid).order('created_at',{ascending:false}),
-    supabase.from('materials').select('*').eq('user_id',uid).order('created_at',{ascending:false}),
-    supabase.from('payments').select('*').eq('user_id',uid).order('payment_date',{ascending:false})
-  ]);
-
-  const error = results.find(r => r.error);
-  if (error) {
-    message('No se pudieron cargar los datos: ' + error.error.message,true);
-    return;
-  }
-
-  [clients,budgets,materials,payments] = results.map(r => r.data || []);
-  renderAll();
-  message('Datos actualizados correctamente.');
+function authMessage(text,error=false){
+$('authMessage').textContent=text;
+$('authMessage').className='text-sm mt-4 '+(error?'text-red-600':'text-green-700');
 }
 
-function renderAll() {
-  $('countClients').textContent = clients.length;
-  $('countBudgets').textContent = budgets.length;
-  $('countMaterials').textContent = materials.length;
-  $('countPayments').textContent = payments.length;
+function showApp(user){
+currentUser=user;
+$('auth').classList.add('hidden');
+$('app').classList.remove('hidden');
+$('userEmail').textContent=user.email || '';
+$('paymentDate').value=new Date().toLocaleDateString('en-CA');
+loadData();
+}
 
-  $('clientsList').innerHTML = clients.length ? clients.map(c => `
-    <div class="item">
-      <p class="font-bold">${esc(c.name)}</p>
-      <p class="text-sm text-slate-500">${esc(c.phone || 'Sin teléfono')} · ${esc(c.city || 'Sin localidad')}</p>
-      ${c.notes ? `<p class="text-sm mt-1">${esc(c.notes)}</p>` : ''}
-    </div>`).join('') : '<p class="text-sm text-slate-500 py-3">Todavía no cargaste clientes.</p>';
+function showAuth(){
+currentUser=null;
+$('app').classList.add('hidden');
+$('auth').classList.remove('hidden');
+}
 
-  $('budgetsList').innerHTML = budgets.length ? budgets.map(b => {
-    const client = clients.find(c => c.id === b.client_id);
-    return `<div class="item">
-      <p class="font-bold">${esc(b.description)}</p>
-      <p class="text-sm text-slate-500">${esc(client?.name || 'Sin cliente asociado')}</p>
-      <p class="text-sm">Mano de obra: ${money(b.labor)} · Materiales: ${money(b.materials)}</p>
-      <p class="font-bold text-blue-900 mt-1">Total: ${money(b.total)}</p>
-      ${b.notes ? `<p class="text-sm text-slate-500">${esc(b.notes)}</p>` : ''}
-    </div>`;
-    <button class="secondary text-sm mt-2" data-pdf="${esc(b.id)}">
-  Descargar presupuesto PDF
+async function loadData(){
+if(!currentUser)return;
+
+message('Cargando tus datos...');
+const uid=currentUser.id;
+
+const results=await Promise.all([
+supabase.from('clients').select('*').eq('user_id',uid).order('created_at',{ascending:false}),
+supabase.from('budgets').select('*').eq('user_id',uid).order('created_at',{ascending:false}),
+supabase.from('materials').select('*').eq('user_id',uid).order('created_at',{ascending:false}),
+supabase.from('payments').select('*').eq('user_id',uid).order('payment_date',{ascending:false})
+]);
+
+const error=results.find(r=>r.error);
+
+if(error){
+message('No se pudieron cargar los datos: '+error.error.message,true);
+return;
+}
+
+[clients,budgets,materials,payments]=results.map(r=>r.data || []);
+renderAll();
+message('Datos actualizados correctamente.');
+}
+
+function renderAll(){
+
+$('countClients').textContent=clients.length;
+$('countBudgets').textContent=budgets.length;
+$('countMaterials').textContent=materials.length;
+$('countPayments').textContent=payments.length;
+
+$('clientsList').innerHTML=clients.length?clients.map(c=>`
+<div class="item">
+<p class="font-bold">${esc(c.name)}</p>
+<p class="text-sm text-slate-500">${esc(c.phone || 'Sin teléfono')} · ${esc(c.city || 'Sin localidad')}</p>
+${c.notes?`<p class="text-sm mt-1">${esc(c.notes)}</p>`:''}
+</div>
+`).join(''):'<p class="text-sm text-slate-500 py-3">Todavía no cargaste clientes.</p>';
+
+$('budgetsList').innerHTML=budgets.length?budgets.map(b=>{
+const client=clients.find(c=>c.id===b.client_id);
+
+return `
+<div class="item">
+<p class="font-bold">${esc(b.description)}</p>
+<p class="text-sm text-slate-500">${esc(client?.name || 'Sin cliente asociado')}</p>
+<p class="text-sm">Mano de obra: ${money(b.labor)} · Materiales: ${money(b.materials)}</p>
+<p class="font-bold text-blue-900 mt-1">Total: ${money(b.total)}</p>
+${b.notes?`<p class="text-sm text-slate-500">${esc(b.notes)}</p>`:''}
+<button type="button" class="secondary text-sm mt-2" data-pdf="${esc(b.id)}">
+Descargar presupuesto PDF
 </button>
-  }).join('') : '<p class="text-sm text-slate-500 py-3">Todavía no creaste presupuestos.</p>';
+</div>
+`;
+}).join(''):'<p class="text-sm text-slate-500 py-3">Todavía no creaste presupuestos.</p>';
 
-  $('materialsList').innerHTML = materials.length ? materials.map(m => `
-    <div class="item">
-      <p class="font-bold">${esc(m.name)}</p>
-      <p class="text-sm text-slate-500">${esc(m.quantity)} ${esc(m.unit)} · ${money(m.unit_price)} por unidad</p>
-      <p class="font-semibold">${money(Number(m.quantity)*Number(m.unit_price))} total</p>
-    </div>`).join('') : '<p class="text-sm text-slate-500 py-3">Todavía no cargaste materiales.</p>';
+$('materialsList').innerHTML=materials.length?materials.map(m=>`
+<div class="item">
+<p class="font-bold">${esc(m.name)}</p>
+<p class="text-sm text-slate-500">${esc(m.quantity)} ${esc(m.unit)} · ${money(m.unit_price)} por unidad</p>
+<p class="font-semibold">${money(Number(m.quantity)*Number(m.unit_price))} total</p>
+</div>
+`).join(''):'<p class="text-sm text-slate-500 py-3">Todavía no cargaste materiales.</p>';
 
-  $('paymentsList').innerHTML = payments.length ? payments.map(p => {
-    const budget = budgets.find(b => b.id === p.budget_id);
-    return `<div class="item">
-      <p class="font-bold">${money(p.amount)}</p>
-      <p class="text-sm text-slate-500">${esc(p.payment_date)} · ${esc(p.description || 'Sin descripción')}</p>
-      <p class="text-sm">${esc(budget?.description || 'Sin presupuesto asociado')}</p>
-    </div>`;
-  }).join('') : '<p class="text-sm text-slate-500 py-3">Todavía no registraste pagos.</p>';
+$('paymentsList').innerHTML=payments.length?payments.map(p=>{
+const budget=budgets.find(b=>b.id===p.budget_id);
 
-  $('budgetClient').innerHTML = '<option value="">Sin cliente asociado</option>' +
-    clients.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+return `
+<div class="item">
+<p class="font-bold">${money(p.amount)}</p>
+<p class="text-sm text-slate-500">${esc(p.payment_date)} · ${esc(p.description || 'Sin descripción')}</p>
+<p class="text-sm">${esc(budget?.description || 'Sin presupuesto asociado')}</p>
+</div>
+`;
+}).join(''):'<p class="text-sm text-slate-500 py-3">Todavía no registraste pagos.</p>';
 
-  $('paymentBudget').innerHTML = '<option value="">Sin presupuesto asociado</option>' +
-    budgets.map(b => `<option value="${esc(b.id)}">${esc(b.description)}</option>`).join('');
+$('budgetClient').innerHTML='<option value="">Sin cliente asociado</option>'+
+clients.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+
+$('paymentBudget').innerHTML='<option value="">Sin presupuesto asociado</option>'+
+budgets.map(b=>`<option value="${esc(b.id)}">${esc(b.description)}</option>`).join('');
 }
 
-async function saveRecord(table, data, formId) {
-  if (!currentUser) return;
-  message('Guardando...');
-  const {error} = await supabase.from(table).insert({
-    ...data,
-    user_id: currentUser.id
-  });
-  if (error) {
-    message('No se pudo guardar: ' + error.message,true);
-    return;
-  }
-  $(formId).reset();
-  if (formId === 'paymentForm') $('paymentDate').value = new Date().toLocaleDateString('en-CA');
-  if (formId === 'budgetForm') updateBudgetPreview();
-  message('¡Guardado correctamente!');
-  await loadData();
+// DESCARGA DE PRESUPUESTOS EN PDF
+
+$('budgetsList').addEventListener('click',event=>{
+const button=event.target.closest('[data-pdf]');
+if(!button)return;
+
+const budget=budgets.find(b=>b.id===button.dataset.pdf);
+if(!budget)return;
+
+downloadBudgetPDF(budget);
+});
+
+function downloadBudgetPDF(budget){
+
+if(!window.jspdf){
+message('No se pudo cargar el generador PDF. Revisá tu conexión.',true);
+return;
 }
 
-$('authForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  $('loginBtn').disabled = true;
-  authMessage('Ingresando...');
-  const {data,error} = await supabase.auth.signInWithPassword({
-    email:$('email').value.trim(),
-    password:$('password').value
-  });
-  $('loginBtn').disabled = false;
-  if (error) authMessage(error.message,true);
-  else if (data.user) showApp(data.user);
-});
+const {jsPDF}=window.jspdf;
+const doc=new jsPDF();
 
-$('signupBtn').addEventListener('click', async () => {
-  const email = $('email').value.trim();
-  const password = $('password').value;
-  if (!email || password.length < 6) {
-    authMessage('Ingresá un correo y una contraseña de al menos 6 caracteres.',true);
-    return;
-  }
-  authMessage('Creando cuenta...');
-  const {data,error} = await supabase.auth.signUp({email,password});
-  if (error) authMessage(error.message,true);
-  else if (data.session) {
-    authMessage('¡Cuenta creada!');
-    showApp(data.user);
-  } else {
-    authMessage('Cuenta creada. Revisá tu correo para confirmar la dirección y después ingresá.');
-  }
-});
+const client=clients.find(c=>c.id===budget.client_id);
 
-$('logoutBtn').addEventListener('click', async () => {
-  const {error} = await supabase.auth.signOut();
-  if (error) message(error.message,true);
-  else showAuth();
-});
+const clean=value=>String(value || '')
+.normalize('NFD')
+.replace(/[\u0300-\u036f]/g,'');
 
-$('clientForm').addEventListener('submit', e => {
-  e.preventDefault();
-  saveRecord('clients',{
-    name:$('clientName').value.trim(),
-    phone:$('clientPhone').value.trim() || null,
-    city:$('clientCity').value.trim() || null,
-    notes:$('clientNotes').value.trim() || null
-  },'clientForm');
-});
+const formatMoney=value=>'$ '+Number(value || 0).toLocaleString('es-AR');
 
-$('budgetForm').addEventListener('submit', e => {
-  e.preventDefault();
-  saveRecord('budgets',{
-    description:$('budgetDescription').value.trim(),
-    client_id:$('budgetClient').value || null,
-    labor:Number($('budgetLabor').value || 0),
-    materials:Number($('budgetMaterials').value || 0),
-    notes:$('budgetNotes').value.trim() || null
-  },'budgetForm');
-});
+const date=new Date(budget.created_at).toLocaleDateString('es-AR');
 
-$('materialForm').addEventListener('submit', e => {
-  e.preventDefault();
-  saveRecord('materials',{
-    name:$('materialName').value.trim(),
-    quantity:Number($('materialQuantity').value),
-    unit:$('materialUnit').value,
-    unit_price:Number($('materialPrice').value || 0)
-  },'materialForm');
-});
+// ENCABEZADO
 
-$('paymentForm').addEventListener('submit', e => {
-  e.preventDefault();
-  saveRecord('payments',{
-    amount:Number($('paymentAmount').value),
-    payment_date:$('paymentDate').value,
-    budget_id:$('paymentBudget').value || null,
-    description:$('paymentDescription').value.trim() || null
-  },'paymentForm');
-});
-$('budgetsList').addEventListener('click', event => {
-function updateBudgetPreview() {
-  $('budgetPreview').textContent = money(
-    Number($('budgetLabor').value || 0) + Number($('budgetMaterials').value || 0)
-  );
+doc.setFillColor(23,59,101);
+doc.rect(0,0,210,38,'F');
+
+doc.setTextColor(255,255,255);
+doc.setFontSize(23);
+doc.text('OBRACONTROL',15,17);
+
+doc.setFontSize(11);
+doc.text('PRESUPUESTO DE TRABAJO',15,27);
+
+// DATOS
+
+doc.setTextColor(40,40,40);
+doc.setFontSize(11);
+doc.text('Fecha: '+date,15,52);
+
+doc.setFontSize(15);
+doc.text('Detalle del presupuesto',15,68);
+
+doc.setFontSize(11);
+
+const descriptionLines=doc.splitTextToSize(
+'Trabajo: '+clean(budget.description),175
+);
+
+doc.text(descriptionLines,15,81);
+
+let y=81+descriptionLines.length*6+8;
+
+if(client){
+doc.text('Cliente: '+clean(client.name),15,y);
+y+=8;
+
+if(client.phone){
+doc.text('Telefono: '+clean(client.phone),15,y);
+y+=8;
 }
+
+if(client.city){
+doc.text('Localidad: '+clean(client.city),15,y);
+y+=8;
+}
+}else{
+doc.text('Cliente: No especificado',15,y);
+y+=8;
+}
+
+// TABLA DE IMPORTES
+
+y+=8;
+
+doc.setFillColor(235,240,246);
+doc.rect(15,y-7,180,12,'F');
+
+doc.setFont(undefined,'bold');
+doc.text('CONCEPTO',20,y);
+doc.text('IMPORTE',150,y);
+
+y+=15;
+
+doc.setFont(undefined,'normal');
+doc.text('Mano de obra',20,y);
+doc.text(formatMoney(budget.labor),150,y);
+
+y+=12;
+
+doc.text('Materiales',20,y);
+doc.text(formatMoney(budget.materials),150,y);
+
+y+=14;
+
+doc.setDrawColor(23,59,101);
+doc.line(15,y,195,y);
+
+y+=12;
+
+doc.setFontSize(15);
+doc.setFont(undefined,'bold');
+doc.text('TOTAL: '+formatMoney(budget.total),20,y);
+
+// OBSERVACIONES
+
+y+=18;
+
+if(budget.notes){
+doc.setFontSize(11);
+doc.setFont(undefined,'bold');
+doc.text('Observaciones:',15,y);
+
+y+=7;
+
+doc.setFont(undefined,'normal');
+
+const lines=doc.splitTextToSize(clean(budget.notes),175);
+
+if(y+lines.length*6>265){
+doc.addPage();
+y=25;
+}
+
+doc.text(lines,15,y);
+}
+
+// PIE
+
+doc.setFontSize(9);
+doc.setTextColor(110,110,110);
+doc.text('Presupuesto generado con ObraControl.',15,280);
+
+doc.save('Presupuesto-ObraControl.pdf');
+
+message('¡PDF generado correctamente!');
+}
+
+async function saveRecord(table,data,formId){
+
+if(!currentUser)return;
+
+message('Guardando...');
+
+const {error}=await supabase.from(table).insert({
+...data,
+user_id:currentUser.id
+});
+
+if(error){
+message('No se pudo guardar: '+error.message,true);
+return;
+}
+
+$(formId).reset();
+
+if(formId==='paymentForm'){
+$('paymentDate').value=new Date().toLocaleDateString('en-CA');
+}
+
+if(formId==='budgetForm'){
+updateBudgetPreview();
+}
+
+message('¡Guardado correctamente!');
+
+await loadData();
+}
+
+// INGRESO
+
+$('authForm').addEventListener('submit',async e=>{
+e.preventDefault();
+
+$('loginBtn').disabled=true;
+authMessage('Ingresando...');
+
+const {data,error}=await supabase.auth.signInWithPassword({
+email:$('email').value.trim(),
+password:$('password').value
+});
+
+$('loginBtn').disabled=false;
+
+if(error){
+authMessage(error.message,true);
+}else if(data.user){
+showApp(data.user);
+}
+});
+
+// REGISTRO
+
+$('signupBtn').addEventListener('click',async()=>{
+const email=$('email').value.trim();
+const password=$('password').value;
+
+if(!email || password.length<6){
+authMessage('Ingresá un correo y una contraseña de al menos 6 caracteres.',true);
+return;
+}
+
+authMessage('Creando cuenta...');
+
+const {data,error}=await supabase.auth.signUp({email,password});
+
+if(error){
+authMessage(error.message,true);
+}else if(data.session){
+authMessage('¡Cuenta creada!');
+showApp(data.user);
+}else{
+authMessage('Cuenta creada. Revisá tu correo para confirmar la dirección y después ingresá.');
+}
+});
+
+// CERRAR SESIÓN
+
+$('logoutBtn').addEventListener('click',async()=>{
+const {error}=await supabase.auth.signOut();
+
+if(error){
+message(error.message,true);
+}else{
+showAuth();
+}
+});
+
+// GUARDAR CLIENTE
+
+$('clientForm').addEventListener('submit',e=>{
+e.preventDefault();
+
+saveRecord('clients',{
+name:$('clientName').value.trim(),
+phone:$('clientPhone').value.trim() || null,
+city:$('clientCity').value.trim() || null,
+notes:$('clientNotes').value.trim() || null
+},'clientForm');
+});
+
+// GUARDAR PRESUPUESTO
+
+$('budgetForm').addEventListener('submit',e=>{
+e.preventDefault();
+
+saveRecord('budgets',{
+description:$('budgetDescription').value.trim(),
+client_id:$('budgetClient').value || null,
+labor:Number($('budgetLabor').value || 0),
+materials:Number($('budgetMaterials').value || 0),
+notes:$('budgetNotes').value.trim() || null
+},'budgetForm');
+});
+
+// GUARDAR MATERIAL
+
+$('materialForm').addEventListener('submit',e=>{
+e.preventDefault();
+
+saveRecord('materials',{
+name:$('materialName').value.trim(),
+quantity:Number($('materialQuantity').value),
+unit:$('materialUnit').value,
+unit_price:Number($('materialPrice').value || 0)
+},'materialForm');
+});
+
+// GUARDAR PAGO
+
+$('paymentForm').addEventListener('submit',e=>{
+e.preventDefault();
+
+saveRecord('payments',{
+amount:Number($('paymentAmount').value),
+payment_date:$('paymentDate').value,
+budget_id:$('paymentBudget').value || null,
+description:$('paymentDescription').value.trim() || null
+},'paymentForm');
+});
+
+// CALCULAR TOTAL
+
+function updateBudgetPreview(){
+$('budgetPreview').textContent=money(
+Number($('budgetLabor').value || 0)+
+Number($('budgetMaterials').value || 0)
+);
+}
+
 $('budgetLabor').addEventListener('input',updateBudgetPreview);
 $('budgetMaterials').addEventListener('input',updateBudgetPreview);
 
-document.querySelectorAll('[data-tab]').forEach(button => {
-  button.addEventListener('click', () => {
-    document.querySelectorAll('.tab').forEach(t => t.classList.add('hidden'));
-    document.querySelectorAll('[data-tab]').forEach(b => b.classList.remove('active'));
-    $('tab-' + button.dataset.tab).classList.remove('hidden');
-    button.classList.add('active');
-  });
+// NAVEGACIÓN
+
+document.querySelectorAll('[data-tab]').forEach(button=>{
+button.addEventListener('click',()=>{
+document.querySelectorAll('.tab').forEach(t=>t.classList.add('hidden'));
+document.querySelectorAll('[data-tab]').forEach(b=>b.classList.remove('active'));
+
+$('tab-'+button.dataset.tab).classList.remove('hidden');
+button.classList.add('active');
+});
 });
 
-supabase.auth.onAuthStateChange((_event,session) => {
-  if (session?.user && !currentUser) showApp(session.user);
-  if (!session?.user && currentUser) showAuth();
+// SESIÓN DE SUPABASE
+
+supabase.auth.onAuthStateChange((_event,session)=>{
+if(session?.user && !currentUser){
+showApp(session.user);
+}
+
+if(!session?.user && currentUser){
+showAuth();
+}
 });
 
-const {data:{session}} = await supabase.auth.getSession();
-if (session?.user) showApp(session.user);
+const {data:{session}}=await supabase.auth.getSession();
+
+if(session?.user){
+showApp(session.user);
+}
+
 </script>
 </body>
 </html>
