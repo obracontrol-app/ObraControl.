@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ObraControl 1.5</title>
+<title>ObraControl 1.6</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
@@ -13,6 +13,7 @@ body{font-family:Arial,sans-serif;background:#f1f5f9;color:#1e293b}
 input,select,textarea{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:11px;margin-top:5px;background:white}
 label{display:block;font-size:14px;font-weight:600;margin-top:12px}
 button{border-radius:8px;padding:10px 14px;font-weight:600;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
 .primary{background:#173b65;color:white}
 .secondary{background:#e2e8f0;color:#334155}
 .danger{background:#fee2e2;color:#b91c1c}
@@ -65,10 +66,67 @@ button{border-radius:8px;padding:10px 14px;font-weight:600;cursor:pointer}
 </div>
 <div>
 <p id="userEmail" class="text-xs text-slate-500 mb-2"></p>
-<button id="logoutBtn" class="secondary text-sm">Cerrar sesión</button>
+<div class="flex flex-wrap gap-2">
+<button id="businessSettingsBtn" class="secondary text-sm" type="button">Datos de mi negocio</button>
+<button id="logoutBtn" class="secondary text-sm" type="button">Cerrar sesión</button>
+</div>
 </div>
 </div>
 </header>
+
+<!-- CONFIGURACION DEL NEGOCIO -->
+<section id="businessSettings" class="card mb-4 hidden">
+<h2 class="text-xl font-bold">Datos para mis presupuestos</h2>
+<p class="text-sm text-slate-500 mt-2">
+Esta información aparecerá en los PDF que descargues.
+</p>
+
+<form id="businessForm">
+<label>Nombre del profesional o empresa</label>
+<input id="businessName" placeholder="Ej. Construcciones Cueva">
+
+<label>Teléfono / WhatsApp</label>
+<input id="businessPhone" placeholder="Tu teléfono">
+
+<label>Correo electrónico</label>
+<input id="businessEmail" type="email" placeholder="Tu correo">
+
+<label>Localidad</label>
+<input id="businessCity" placeholder="General Rodríguez">
+
+<label>CUIT (opcional)</label>
+<input id="businessTaxId" placeholder="Tu CUIT">
+
+<label>Logo del negocio (opcional)</label>
+<input id="businessLogo" type="file" accept="image/png,image/jpeg">
+
+<img id="businessLogoPreview" class="hidden mt-3"
+style="max-width:130px;max-height:90px;object-fit:contain"
+alt="Logo del negocio">
+
+<button id="removeBusinessLogo" class="danger text-sm mt-2 hidden" type="button">
+Quitar logo
+</button>
+
+<label>Condiciones de pago</label>
+<textarea id="businessPaymentTerms" rows="3"
+placeholder="Ej. 50% de anticipo y saldo al finalizar."></textarea>
+
+<label>Validez del presupuesto (días)</label>
+<input id="businessValidity" type="number" min="1" max="365" value="15">
+
+<button class="primary w-full mt-4" type="submit">
+Guardar datos del negocio
+</button>
+</form>
+
+<button id="closeBusinessSettings" class="secondary w-full mt-2" type="button">
+Cerrar
+</button>
+<p class="text-xs text-slate-500 mt-3">
+La configuración y el logo se guardan en este navegador. Si cambiás de dispositivo, tendrás que cargarlos nuevamente.
+</p>
+</section>
 
 <!-- RESUMEN -->
 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
@@ -258,6 +316,31 @@ let payments=[];
 
 const $=id=>document.getElementById(id);
 
+const PROFILE_KEY='obracontrol_business_profile_v1';
+
+const defaultBusinessProfile={
+name:'',
+phone:'',
+email:'',
+city:'',
+taxId:'',
+paymentTerms:'50% de anticipo y saldo al finalizar el trabajo.',
+validity:15,
+logo:''
+};
+
+function readBusinessProfile(){
+try{
+const saved=JSON.parse(localStorage.getItem(PROFILE_KEY)||'{}');
+return {...defaultBusinessProfile,...saved};
+}catch(error){
+return {...defaultBusinessProfile};
+}
+}
+
+let businessProfile=readBusinessProfile();
+let businessLogoData=businessProfile.logo||'';
+
 const money=value=>new Intl.NumberFormat('es-AR',{
 style:'currency',currency:'ARS',maximumFractionDigits:2
 }).format(Number(value||0));
@@ -300,12 +383,123 @@ if(status==='Pendiente')return 'pending';
 return 'noamount';
 }
 
+// CONFIGURACION DEL NEGOCIO
+function refreshLogoPreview(){
+const preview=$('businessLogoPreview');
+const remove=$('removeBusinessLogo');
+
+if(businessLogoData){
+preview.src=businessLogoData;
+preview.classList.remove('hidden');
+remove.classList.remove('hidden');
+}else{
+preview.removeAttribute('src');
+preview.classList.add('hidden');
+remove.classList.add('hidden');
+}
+}
+
+function loadBusinessForm(){
+businessProfile=readBusinessProfile();
+businessLogoData=businessProfile.logo||'';
+
+$('businessName').value=businessProfile.name||'';
+$('businessPhone').value=businessProfile.phone||'';
+$('businessEmail').value=businessProfile.email||'';
+$('businessCity').value=businessProfile.city||'';
+$('businessTaxId').value=businessProfile.taxId||'';
+$('businessPaymentTerms').value=businessProfile.paymentTerms||'';
+$('businessValidity').value=businessProfile.validity||15;
+
+$('businessLogo').value='';
+refreshLogoPreview();
+}
+
+$('businessSettingsBtn').addEventListener('click',()=>{
+loadBusinessForm();
+$('businessSettings').classList.toggle('hidden');
+});
+
+$('closeBusinessSettings').addEventListener('click',()=>{
+$('businessSettings').classList.add('hidden');
+});
+
+$('businessLogo').addEventListener('change',event=>{
+const file=event.target.files?.[0];
+if(!file)return;
+
+if(!['image/png','image/jpeg'].includes(file.type)){
+message('El logo debe ser una imagen PNG o JPG.',true);
+event.target.value='';
+return;
+}
+
+if(file.size>1024*1024){
+message('El logo no puede superar 1 MB. Elegí una imagen más liviana.',true);
+event.target.value='';
+return;
+}
+
+const reader=new FileReader();
+
+reader.onload=()=>{
+businessLogoData=String(reader.result||'');
+refreshLogoPreview();
+message('Logo cargado. Recordá guardar los datos del negocio.');
+};
+
+reader.onerror=()=>{
+message('No se pudo leer la imagen.',true);
+};
+
+reader.readAsDataURL(file);
+});
+
+$('removeBusinessLogo').addEventListener('click',()=>{
+businessLogoData='';
+$('businessLogo').value='';
+refreshLogoPreview();
+});
+
+$('businessForm').addEventListener('submit',event=>{
+event.preventDefault();
+
+const validity=Number($('businessValidity').value);
+
+if(!Number.isInteger(validity)||validity<1||validity>365){
+message('La validez debe ser un número entre 1 y 365 días.',true);
+return;
+}
+
+const profile={
+name:$('businessName').value.trim(),
+phone:$('businessPhone').value.trim(),
+email:$('businessEmail').value.trim(),
+city:$('businessCity').value.trim(),
+taxId:$('businessTaxId').value.trim(),
+paymentTerms:$('businessPaymentTerms').value.trim(),
+validity,
+logo:businessLogoData
+};
+
+try{
+localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));
+businessProfile=profile;
+$('businessSettings').classList.add('hidden');
+message('¡Datos de tu negocio guardados correctamente!');
+}catch(error){
+message('No se pudo guardar la configuración. Probá con un logo más pequeño.',true);
+}
+});
+
+// APLICACION
 function showApp(user){
 currentUser=user;
 $('auth').classList.add('hidden');
 $('app').classList.remove('hidden');
 $('userEmail').textContent=user.email||'';
 $('paymentDate').value=todayLocal();
+loadBusinessForm();
 loadData();
 }
 
@@ -673,90 +867,287 @@ await deleteRecord('payments',p.id);
 }
 });
 
-// PDF
+// FUNCIONES PARA EL PDF
+function pdfClean(value){
+return String(value??'')
+.normalize('NFD')
+.replace(/[\u0300-\u036f]/g,'')
+.replace(/[^\x20-\x7E]/g,'');
+}
+
+function pdfDate(value){
+if(!value)return new Date();
+const d=new Date(value);
+return Number.isNaN(d.getTime())?new Date():d;
+}
+
+function pdfDateText(value){
+return pdfDate(value).toLocaleDateString('es-AR');
+}
+
+function pdfMoney(value){
+return '$ '+Number(value||0).toLocaleString('es-AR',{
+minimumFractionDigits:2,
+maximumFractionDigits:2
+});
+}
+
+function addPdfWrapped(doc,text,x,y,width,lineHeight=6,bottom=270){
+const lines=doc.splitTextToSize(pdfClean(text),width);
+let position=y;
+
+for(const line of lines){
+if(position>bottom){
+doc.addPage();
+position=22;
+}
+doc.text(line,x,position);
+position+=lineHeight;
+}
+return position;
+}
+
+function addPdfSection(doc,title,y){
+if(y>255){
+doc.addPage();
+y=22;
+}
+doc.setFillColor(235,240,246);
+doc.roundedRect(15,y-6,180,10,2,2,'F');
+doc.setTextColor(23,59,101);
+doc.setFont('helvetica','bold');
+doc.setFontSize(10);
+doc.text(pdfClean(title).toUpperCase(),20,y);
+doc.setTextColor(40,40,40);
+doc.setFont('helvetica','normal');
+return y+12;
+}
+
+// GENERAR PDF COMERCIAL
 function downloadBudgetPDF(budget){
 if(!window.jspdf){
 message('No se pudo cargar el generador PDF. Revisá tu conexión.',true);
 return;
 }
 
+try{
 const {jsPDF}=window.jspdf;
-const doc=new jsPDF();
-const client=clients.find(c=>c.id===budget.client_id);
+const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
 
-const clean=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-const formatMoney=value=>'$ '+Number(value||0).toLocaleString('es-AR');
-const date=budget.created_at?new Date(budget.created_at).toLocaleDateString('es-AR'):todayLocal();
+const client=clients.find(c=>c.id===budget.client_id);
+const profile=readBusinessProfile();
+
+const total=Number(budget.total??(Number(budget.labor||0)+Number(budget.materials||0)));
+const created=pdfDate(budget.created_at);
+const validity=Number(profile.validity||15);
+const expiration=new Date(created);
+expiration.setDate(expiration.getDate()+validity);
+
+const budgetNumber=String(budget.id||'').replace(/-/g,'').slice(-8).toUpperCase();
+const numberLabel='OC-'+(budgetNumber||'00000000');
+
+const pageWidth=210;
+const margin=15;
+const contentWidth=180;
+let y=0;
+
+// ENCABEZADO
+doc.setFillColor(23,59,101);
+doc.rect(0,0,pageWidth,43,'F');
+
+doc.setTextColor(255,255,255);
+doc.setFont('helvetica','bold');
+doc.setFontSize(19);
+
+const businessName=pdfClean(profile.name||'Profesional independiente');
+doc.text(businessName.substring(0,40),margin,15);
+
+doc.setFont('helvetica','normal');
+doc.setFontSize(9);
+
+let businessY=22;
+
+[
+profile.phone?'Tel: '+profile.phone:'',
+profile.email?'Email: '+profile.email:'',
+profile.city?'Localidad: '+profile.city:'',
+profile.taxId?'CUIT: '+profile.taxId:''
+].filter(Boolean).forEach(line=>{
+doc.text(pdfClean(line).substring(0,85),margin,businessY);
+businessY+=4.5;
+});
+
+// LOGO
+if(profile.logo){
+try{
+const props=doc.getImageProperties(profile.logo);
+const maxW=35;
+const maxH=29;
+const ratio=Math.min(maxW/props.width,maxH/props.height);
+const w=props.width*ratio;
+const h=props.height*ratio;
+const format=profile.logo.startsWith('data:image/png')?'PNG':'JPEG';
+doc.addImage(profile.logo,format,160+(maxW-w)/2,7+(maxH-h)/2,w,h);
+}catch(error){
+console.warn('No se pudo agregar el logo al PDF',error);
+}
+}
+
+// TITULO
+doc.setTextColor(23,59,101);
+doc.setFont('helvetica','bold');
+doc.setFontSize(17);
+doc.text('PRESUPUESTO DE TRABAJO',margin,57);
+
+doc.setFontSize(10);
+doc.setTextColor(80,80,80);
+doc.setFont('helvetica','normal');
+doc.text('Numero: '+numberLabel,margin,65);
+doc.text('Fecha: '+pdfDateText(created),125,65);
+doc.text('Valido hasta: '+pdfDateText(expiration),125,71);
+
+y=82;
+
+// CLIENTE
+y=addPdfSection(doc,'Datos del cliente',y);
+
+doc.setFontSize(10);
+doc.setFont('helvetica','normal');
+
+doc.text('Cliente: '+pdfClean(client?.name||'No especificado'),margin,y);
+y+=7;
+
+if(client?.phone){
+doc.text('Telefono: '+pdfClean(client.phone),margin,y);
+y+=7;
+}
+
+if(client?.city){
+doc.text('Localidad: '+pdfClean(client.city),margin,y);
+y+=7;
+}
+
+// TRABAJO
+y+=5;
+y=addPdfSection(doc,'Descripcion del trabajo',y);
+
+doc.setFontSize(10);
+doc.setFont('helvetica','normal');
+y=addPdfWrapped(doc,budget.description||'Trabajo no especificado',margin,y,contentWidth,6,260);
+y+=8;
+
+// DETALLE DE IMPORTES
+y=addPdfSection(doc,'Detalle del presupuesto',y);
 
 doc.setFillColor(23,59,101);
-doc.rect(0,0,210,38,'F');
+doc.roundedRect(margin,y-5,contentWidth,11,2,2,'F');
+
 doc.setTextColor(255,255,255);
-doc.setFontSize(23);
-doc.text('OBRACONTROL',15,17);
-doc.setFontSize(11);
-doc.text('PRESUPUESTO DE TRABAJO',15,27);
+doc.setFont('helvetica','bold');
+doc.setFontSize(10);
+doc.text('CONCEPTO',margin+5,y+2);
+doc.text('IMPORTE',190,y+2,{align:'right'});
 
-doc.setTextColor(40,40,40);
-doc.setFontSize(11);
-doc.text('Fecha: '+date,15,52);
-doc.setFontSize(15);
-doc.text('Detalle del presupuesto',15,68);
-doc.setFontSize(11);
-
-const descriptionLines=doc.splitTextToSize('Trabajo: '+clean(budget.description),175);
-doc.text(descriptionLines,15,81);
-let y=81+descriptionLines.length*6+8;
-
-if(client){
-doc.text('Cliente: '+clean(client.name),15,y);y+=8;
-if(client.phone){doc.text('Telefono: '+clean(client.phone),15,y);y+=8;}
-if(client.city){doc.text('Localidad: '+clean(client.city),15,y);y+=8;}
-}else{
-doc.text('Cliente: No especificado',15,y);y+=8;
-}
-
-y+=8;
-doc.setFillColor(235,240,246);
-doc.rect(15,y-7,180,12,'F');
-doc.setFont(undefined,'bold');
-doc.text('CONCEPTO',20,y);
-doc.text('IMPORTE',150,y);
-y+=15;
-
-doc.setFont(undefined,'normal');
-doc.text('Mano de obra',20,y);
-doc.text(formatMoney(budget.labor),150,y);
-y+=12;
-doc.text('Materiales',20,y);
-doc.text(formatMoney(budget.materials),150,y);
 y+=14;
+doc.setTextColor(40,40,40);
+doc.setFont('helvetica','normal');
 
-doc.setDrawColor(23,59,101);
-doc.line(15,y,195,y);
-y+=12;
+doc.text('Mano de obra',margin+5,y);
+doc.text(pdfMoney(budget.labor),190,y,{align:'right'});
+y+=9;
 
-const total=budget.total??(Number(budget.labor||0)+Number(budget.materials||0));
-doc.setFontSize(15);
-doc.setFont(undefined,'bold');
-doc.text('TOTAL: '+formatMoney(total),20,y);
-y+=18;
+doc.text('Materiales',margin+5,y);
+doc.text(pdfMoney(budget.materials),190,y,{align:'right'});
+y+=9;
 
-if(budget.notes){
-doc.setFontSize(11);
-doc.setFont(undefined,'bold');
-doc.text('Observaciones:',15,y);
-y+=7;
-doc.setFont(undefined,'normal');
-const lines=doc.splitTextToSize(clean(budget.notes),175);
-if(y+lines.length*6>265){doc.addPage();y=25;}
-doc.text(lines,15,y);
+doc.setDrawColor(190,200,215);
+doc.line(margin,y,195,y);
+y+=11;
+
+if(y>255){
+doc.addPage();
+y=25;
 }
+
+doc.setFillColor(235,240,246);
+doc.roundedRect(margin,y-7,contentWidth,17,2,2,'F');
+
+doc.setTextColor(23,59,101);
+doc.setFont('helvetica','bold');
+doc.setFontSize(14);
+doc.text('TOTAL DEL PRESUPUESTO',margin+5,y+3);
+doc.text(pdfMoney(total),190,y+3,{align:'right'});
+
+y+=23;
+
+// OBSERVACIONES
+if(budget.notes){
+y=addPdfSection(doc,'Observaciones',y);
+doc.setFont('helvetica','normal');
+doc.setFontSize(10);
+y=addPdfWrapped(doc,budget.notes,margin,y,contentWidth,6,260);
+y+=7;
+}
+
+// CONDICIONES DE PAGO
+if(profile.paymentTerms){
+y=addPdfSection(doc,'Condiciones de pago',y);
+doc.setFont('helvetica','normal');
+doc.setFontSize(10);
+y=addPdfWrapped(doc,profile.paymentTerms,margin,y,contentWidth,6,260);
+y+=7;
+}
+
+// VALIDEZ
+y=addPdfSection(doc,'Validez del presupuesto',y);
+doc.setFont('helvetica','normal');
+doc.setFontSize(10);
+y=addPdfWrapped(
+doc,
+'Este presupuesto tiene una validez de '+validity+' dias, hasta el '+pdfDateText(expiration)+'.',
+margin,y,contentWidth,6,260
+);
+y+=16;
+
+// FIRMA
+if(y>255){
+doc.addPage();
+y=30;
+}
+
+doc.setDrawColor(100,116,139);
+doc.line(25,y+12,90,y+12);
+doc.line(120,y+12,185,y+12);
 
 doc.setFontSize(9);
-doc.setTextColor(110,110,110);
-doc.text('Presupuesto generado con ObraControl.',15,280);
-doc.save('Presupuesto-ObraControl.pdf');
-message('¡PDF generado correctamente!');
+doc.setTextColor(90,90,90);
+doc.text('Firma del profesional',57.5,y+18,{align:'center'});
+doc.text('Aceptacion del cliente',152.5,y+18,{align:'center'});
+
+y+=32;
+
+// PIE DE PAGINA EN TODAS LAS HOJAS
+const pageCount=doc.getNumberOfPages();
+
+for(let page=1;page<=pageCount;page++){
+doc.setPage(page);
+doc.setDrawColor(210,215,225);
+doc.line(margin,282,195,282);
+doc.setFont('helvetica','normal');
+doc.setFontSize(8);
+doc.setTextColor(120,120,120);
+doc.text('Presupuesto '+numberLabel+' - '+pdfClean(profile.name||'ObraControl'),margin,288);
+doc.text('Pagina '+page+' de '+pageCount,195,288,{align:'right'});
+}
+
+const fileName='Presupuesto-'+numberLabel+'.pdf';
+doc.save(fileName);
+message('¡Presupuesto PDF generado correctamente!');
+
+}catch(error){
+console.error('Error al generar PDF:',error);
+message('No se pudo generar el PDF. Revisá los datos y volvé a intentar.',true);
+}
 }
 
 // INGRESO
@@ -865,7 +1256,7 @@ Number($('budgetLabor').value||0)+Number($('budgetMaterials').value||0)
 $('budgetLabor').addEventListener('input',updateBudgetPreview);
 $('budgetMaterials').addEventListener('input',updateBudgetPreview);
 
-// NAVEGACIÓN
+// NAVEGACION
 document.querySelectorAll('[data-tab]').forEach(button=>{
 button.addEventListener('click',()=>{
 document.querySelectorAll('.tab').forEach(t=>t.classList.add('hidden'));
@@ -875,7 +1266,7 @@ button.classList.add('active');
 });
 });
 
-// SESIÓN DE SUPABASE
+// SESION DE SUPABASE
 supabase.auth.onAuthStateChange((_event,session)=>{
 if(session?.user&&!currentUser)showApp(session.user);
 if(!session?.user&&currentUser)showAuth();
