@@ -2,6 +2,7 @@
 
 <!DOCTYPE html>
 <html lang="es">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -220,6 +221,9 @@ function renderAll() {
       <p class="font-bold text-blue-900 mt-1">Total: ${money(b.total)}</p>
       ${b.notes ? `<p class="text-sm text-slate-500">${esc(b.notes)}</p>` : ''}
     </div>`;
+    <button class="secondary text-sm mt-2" data-pdf="${esc(b.id)}">
+  Descargar presupuesto PDF
+</button>
   }).join('') : '<p class="text-sm text-slate-500 py-3">Todavía no creaste presupuestos.</p>';
 
   $('materialsList').innerHTML = materials.length ? materials.map(m => `
@@ -340,7 +344,7 @@ $('paymentForm').addEventListener('submit', e => {
     description:$('paymentDescription').value.trim() || null
   },'paymentForm');
 });
-
+$('budgetsList').addEventListener('click', event => {
 function updateBudgetPreview() {
   $('budgetPreview').textContent = money(
     Number($('budgetLabor').value || 0) + Number($('budgetMaterials').value || 0)
