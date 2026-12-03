@@ -5,10 +5,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ObraControl</title>
-
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-
 <style>
 body{font-family:Arial,sans-serif;background:#f3f5f8;color:#172033}
 .panel{background:white;border-radius:14px;padding:16px;box-shadow:0 2px 10px #0000000a}
@@ -17,6 +15,7 @@ label{font-size:13px;font-weight:600;color:#46536a}
 button{cursor:pointer}
 .primary{background:#173b65;color:white;padding:12px 16px;border-radius:9px;font-weight:700}
 .secondary{background:#e8eef5;color:#173b65;padding:10px 14px;border-radius:9px;font-weight:600}
+.danger{background:#fee2e2;color:#991b1b;padding:10px 14px;border-radius:9px;font-weight:600}
 .navbtn{padding:10px 12px;border-radius:9px;background:#e8eef5;color:#173b65;font-weight:600}
 .navbtn.active{background:#173b65;color:white}
 .item{border-bottom:1px solid #edf0f4;padding:14px 0}
@@ -29,7 +28,6 @@ button{cursor:pointer}
 .noamount{background:#e5e7eb;color:#374151}
 </style>
 </head>
-
 <body>
 
 <header class="bg-slate-900 text-white p-4">
@@ -38,7 +36,7 @@ button{cursor:pointer}
 <h1 class="text-2xl font-bold">ObraControl</h1>
 <p class="text-xs text-slate-300">Gestioná tus trabajos y presupuestos</p>
 </div>
-<span class="text-xs bg-blue-900 px-3 py-2 rounded-full">VERSIÓN 1.2</span>
+<span class="text-xs bg-blue-900 px-3 py-2 rounded-full">VERSIÓN 1.3</span>
 </div>
 </header>
 
@@ -47,7 +45,6 @@ button{cursor:pointer}
 <section id="auth" class="panel max-w-md mx-auto mt-8">
 <h2 class="text-xl font-bold mb-2">Ingresar a ObraControl</h2>
 <p class="text-sm text-slate-500 mb-4">Creá tu cuenta o ingresá para administrar tu negocio.</p>
-
 <form id="authForm" class="space-y-3">
 <div>
 <label>Correo electrónico</label>
@@ -74,39 +71,17 @@ button{cursor:pointer}
 </div>
 
 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-<div class="panel">
-<p class="text-xs text-slate-500">Clientes</p>
-<p id="countClients" class="text-2xl font-bold">0</p>
-</div>
-<div class="panel">
-<p class="text-xs text-slate-500">Presupuestos</p>
-<p id="countBudgets" class="text-2xl font-bold">0</p>
-</div>
-<div class="panel">
-<p class="text-xs text-slate-500">Materiales</p>
-<p id="countMaterials" class="text-2xl font-bold">0</p>
-</div>
-<div class="panel">
-<p class="text-xs text-slate-500">Pagos registrados</p>
-<p id="countPayments" class="text-2xl font-bold">0</p>
-</div>
+<div class="panel"><p class="text-xs text-slate-500">Clientes</p><p id="countClients" class="text-2xl font-bold">0</p></div>
+<div class="panel"><p class="text-xs text-slate-500">Presupuestos</p><p id="countBudgets" class="text-2xl font-bold">0</p></div>
+<div class="panel"><p class="text-xs text-slate-500">Materiales</p><p id="countMaterials" class="text-2xl font-bold">0</p></div>
+<div class="panel"><p class="text-xs text-slate-500">Pagos registrados</p><p id="countPayments" class="text-2xl font-bold">0</p></div>
 </div>
 
 <h2 class="font-bold text-lg mb-2">Resumen de cobros</h2>
-
 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
-<div class="panel">
-<p class="text-xs text-slate-500">Total presupuestado</p>
-<p id="totalBudgeted" class="text-xl font-bold">$0</p>
-</div>
-<div class="panel">
-<p class="text-xs text-slate-500">Total cobrado</p>
-<p id="totalCollected" class="text-xl font-bold text-green-700">$0</p>
-</div>
-<div class="panel">
-<p class="text-xs text-slate-500">Saldo pendiente</p>
-<p id="totalPending" class="text-xl font-bold text-red-700">$0</p>
-</div>
+<div class="panel"><p class="text-xs text-slate-500">Total presupuestado</p><p id="totalBudgeted" class="text-xl font-bold">$0</p></div>
+<div class="panel"><p class="text-xs text-slate-500">Total cobrado</p><p id="totalCollected" class="text-xl font-bold text-green-700">$0</p></div>
+<div class="panel"><p class="text-xs text-slate-500">Saldo pendiente</p><p id="totalPending" class="text-xl font-bold text-red-700">$0</p></div>
 </div>
 
 <nav class="flex flex-wrap gap-2 mb-4">
@@ -118,7 +93,6 @@ button{cursor:pointer}
 
 <section id="tab-clients" class="tab panel">
 <h2 class="text-xl font-bold mb-3">Mis clientes</h2>
-
 <form id="clientForm" class="space-y-3">
 <div><label>Nombre del cliente *</label><input id="clientName" required placeholder="Nombre y apellido"></div>
 <div><label>Teléfono</label><input id="clientPhone" placeholder="Teléfono"></div>
@@ -126,44 +100,35 @@ button{cursor:pointer}
 <div><label>Notas</label><textarea id="clientNotes" rows="2" placeholder="Detalles del cliente"></textarea></div>
 <button class="primary w-full">Guardar cliente</button>
 </form>
-
 <h3 class="font-bold mt-6 mb-2">Clientes registrados</h3>
 <div id="clientsList"></div>
 </section>
 
 <section id="tab-budgets" class="tab panel hidden">
 <h2 class="text-xl font-bold mb-3">Crear presupuesto</h2>
-
 <form id="budgetForm" class="space-y-3">
 <div><label>Descripción del trabajo *</label><input id="budgetDescription" required placeholder="Ej. Pintura de vivienda"></div>
-
 <div>
 <label>Cliente (opcional)</label>
 <select id="budgetClient"><option value="">Sin cliente asociado</option></select>
 </div>
-
 <div><label>Mano de obra ($)</label><input id="budgetLabor" type="number" min="0" step="0.01" value="0"></div>
 <div><label>Materiales ($)</label><input id="budgetMaterials" type="number" min="0" step="0.01" value="0"></div>
-
 <div class="bg-slate-100 p-3 rounded-lg">
 <p class="text-sm text-slate-500">Total estimado</p>
 <p id="budgetPreview" class="text-2xl font-bold">$0</p>
 </div>
-
 <div><label>Notas</label><textarea id="budgetNotes" rows="2" placeholder="Detalles y condiciones"></textarea></div>
 <button class="primary w-full">Guardar presupuesto</button>
 </form>
-
 <h3 class="font-bold mt-6 mb-2">Mis presupuestos y saldos</h3>
 <div id="budgetsList"></div>
 </section>
 
 <section id="tab-materials" class="tab panel hidden">
 <h2 class="text-xl font-bold mb-3">Materiales</h2>
-
 <form id="materialForm" class="space-y-3">
 <div><label>Nombre del material *</label><input id="materialName" required placeholder="Ej. Pintura látex"></div>
-
 <div class="grid grid-cols-2 gap-3">
 <div><label>Cantidad</label><input id="materialQuantity" type="number" min="0.01" step="0.01" value="1" required></div>
 <div>
@@ -173,33 +138,26 @@ button{cursor:pointer}
 </select>
 </div>
 </div>
-
 <div><label>Precio por unidad ($)</label><input id="materialPrice" type="number" min="0" step="0.01" value="0"></div>
 <button class="primary w-full">Guardar material</button>
 </form>
-
 <h3 class="font-bold mt-6 mb-2">Materiales registrados</h3>
 <div id="materialsList"></div>
 </section>
 
 <section id="tab-payments" class="tab panel hidden">
 <h2 class="text-xl font-bold mb-3">Registrar pago</h2>
-
 <form id="paymentForm" class="space-y-3">
 <div><label>Importe recibido ($) *</label><input id="paymentAmount" type="number" min="0.01" step="0.01" required placeholder="Ej. 50000"></div>
 <div><label>Fecha del pago</label><input id="paymentDate" type="date" required></div>
-
 <div>
 <label>Presupuesto asociado (opcional)</label>
 <select id="paymentBudget"><option value="">Sin presupuesto asociado</option></select>
 </div>
-
 <p class="text-xs text-slate-500">Para descontar el pago del saldo pendiente, seleccioná el presupuesto correspondiente.</p>
-
 <div><label>Descripción</label><input id="paymentDescription" placeholder="Ej. Seña / anticipo / saldo"></div>
 <button class="primary w-full">Guardar pago</button>
 </form>
-
 <h3 class="font-bold mt-6 mb-2">Pagos registrados</h3>
 <div id="paymentsList"></div>
 </section>
@@ -211,26 +169,26 @@ button{cursor:pointer}
 <script type="module">
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-const supabase = createClient(
+const supabase=createClient(
 'https://uprvpspbbvywfhkyogiu.supabase.co',
-'sb_publishable_1oGd-6Zof5H-GkTasQ8gfA_Z3MLw-UG'
+'sb_publishable_1oGd-6Zof5H-GkTasQ8gfA_ZMLw-UG'
 );
 
-let currentUser = null;
-let clients = [];
-let budgets = [];
-let materials = [];
-let payments = [];
+let currentUser=null;
+let clients=[];
+let budgets=[];
+let materials=[];
+let payments=[];
 
-const $ = id => document.getElementById(id);
+const $=id=>document.getElementById(id);
 
-const money = value => new Intl.NumberFormat('es-AR',{
+const money=value=>new Intl.NumberFormat('es-AR',{
 style:'currency',
 currency:'ARS',
 maximumFractionDigits:2
-}).format(Number(value || 0));
+}).format(Number(value||0));
 
-const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({
 '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
 }[c]));
 
@@ -254,15 +212,13 @@ $('authMessage').className='text-sm mt-4 '+(error?'text-red-600':'text-green-700
 }
 
 function getBudgetPaid(budgetId){
-return payments
-.filter(p=>p.budget_id===budgetId)
-.reduce((sum,p)=>sum+Number(p.amount || 0),0);
+return payments.filter(p=>p.budget_id===budgetId)
+.reduce((sum,p)=>sum+Number(p.amount||0),0);
 }
 
 function getBudgetStatus(total,paid){
-total=Number(total || 0);
-paid=Number(paid || 0);
-
+total=Number(total||0);
+paid=Number(paid||0);
 if(total<=0)return 'Sin importe';
 if(paid<=0)return 'Pendiente';
 if(paid>=total)return 'Pagado';
@@ -280,7 +236,7 @@ function showApp(user){
 currentUser=user;
 $('auth').classList.add('hidden');
 $('app').classList.remove('hidden');
-$('userEmail').textContent=user.email || '';
+$('userEmail').textContent=user.email||'';
 $('paymentDate').value=todayLocal();
 loadData();
 }
@@ -293,7 +249,6 @@ $('auth').classList.remove('hidden');
 
 async function loadData(){
 if(!currentUser)return;
-
 message('Cargando tus datos...');
 const uid=currentUser.id;
 
@@ -305,13 +260,12 @@ supabase.from('payments').select('*').eq('user_id',uid).order('payment_date',{as
 ]);
 
 const error=results.find(r=>r.error);
-
 if(error){
 message('No se pudieron cargar los datos: '+error.error.message,true);
 return;
 }
 
-[clients,budgets,materials,payments]=results.map(r=>r.data || []);
+[clients,budgets,materials,payments]=results.map(r=>r.data||[]);
 renderAll();
 message('Datos actualizados correctamente.');
 }
@@ -323,19 +277,12 @@ $('countBudgets').textContent=budgets.length;
 $('countMaterials').textContent=materials.length;
 $('countPayments').textContent=payments.length;
 
-// RESUMEN GENERAL DE COBROS
-
-const totalBudgeted=budgets.reduce(
-(sum,b)=>sum+Number(b.total || 0),0
-);
-
-const totalCollected=payments
-.filter(p=>p.budget_id)
-.reduce((sum,p)=>sum+Number(p.amount || 0),0);
+const totalBudgeted=budgets.reduce((sum,b)=>sum+Number(b.total||0),0);
+const totalCollected=payments.filter(p=>p.budget_id)
+.reduce((sum,p)=>sum+Number(p.amount||0),0);
 
 const totalPending=budgets.reduce((sum,b)=>{
-const paid=getBudgetPaid(b.id);
-return sum+Math.max(Number(b.total || 0)-paid,0);
+return sum+Math.max(Number(b.total||0)-getBudgetPaid(b.id),0);
 },0);
 
 $('totalBudgeted').textContent=money(totalBudgeted);
@@ -347,17 +294,16 @@ $('totalPending').textContent=money(totalPending);
 $('clientsList').innerHTML=clients.length?clients.map(c=>`
 <div class="item">
 <p class="font-bold">${esc(c.name)}</p>
-<p class="text-sm text-slate-500">${esc(c.phone || 'Sin teléfono')} · ${esc(c.city || 'Sin localidad')}</p>
+<p class="text-sm text-slate-500">${esc(c.phone||'Sin teléfono')} · ${esc(c.city||'Sin localidad')}</p>
 ${c.notes?`<p class="text-sm mt-1">${esc(c.notes)}</p>`:''}
 </div>
 `).join(''):'<p class="text-sm text-slate-500 py-3">Todavía no cargaste clientes.</p>';
 
-// PRESUPUESTOS Y SALDOS
+// PRESUPUESTOS
 
 $('budgetsList').innerHTML=budgets.length?budgets.map(b=>{
-
 const client=clients.find(c=>c.id===b.client_id);
-const total=Number(b.total || 0);
+const total=Number(b.total||0);
 const paid=getBudgetPaid(b.id);
 const balance=Math.max(total-paid,0);
 const status=getBudgetStatus(total,paid);
@@ -368,39 +314,21 @@ return `
 <p class="font-bold">${esc(b.description)}</p>
 <span class="status ${getStatusClass(status)}">${status}</span>
 </div>
-
-<p class="text-sm text-slate-500">${esc(client?.name || 'Sin cliente asociado')}</p>
-
+<p class="text-sm text-slate-500">${esc(client?.name||'Sin cliente asociado')}</p>
 <div class="bg-slate-50 rounded-lg p-3 mt-3 space-y-2">
-<div class="flex justify-between text-sm">
-<span>Total del trabajo</span>
-<strong>${money(total)}</strong>
+<div class="flex justify-between text-sm"><span>Total del trabajo</span><strong>${money(total)}</strong></div>
+<div class="flex justify-between text-sm"><span>Total cobrado</span><strong class="text-green-700">${money(paid)}</strong></div>
+<div class="flex justify-between border-t pt-2"><strong>Saldo pendiente</strong><strong class="${balance>0?'text-red-700':'text-green-700'}">${money(balance)}</strong></div>
 </div>
-
-<div class="flex justify-between text-sm">
-<span>Total cobrado</span>
-<strong class="text-green-700">${money(paid)}</strong>
-</div>
-
-<div class="flex justify-between border-t pt-2">
-<strong>Saldo pendiente</strong>
-<strong class="${balance>0?'text-red-700':'text-green-700'}">${money(balance)}</strong>
-</div>
-</div>
-
-<p class="text-xs text-slate-500 mt-2">
-Mano de obra: ${money(b.labor)} · Materiales: ${money(b.materials)}
-</p>
-
+<p class="text-xs text-slate-500 mt-2">Mano de obra: ${money(b.labor)} · Materiales: ${money(b.materials)}</p>
 ${paid>total?`<p class="text-xs text-orange-700 mt-1">El cliente pagó ${money(paid-total)} por encima del presupuesto.</p>`:''}
-
 ${b.notes?`<p class="text-sm text-slate-500 mt-2">${esc(b.notes)}</p>`:''}
-
-<button type="button" class="secondary text-sm mt-3" data-pdf="${esc(b.id)}">
-Descargar presupuesto PDF
-</button>
+<div class="flex flex-wrap gap-2 mt-3">
+<button type="button" class="secondary text-sm" data-pdf="${esc(b.id)}">Descargar PDF</button>
+<button type="button" class="secondary text-sm" data-edit-budget="${esc(b.id)}">Editar</button>
+<button type="button" class="danger text-sm" data-delete-budget="${esc(b.id)}">Eliminar</button>
 </div>
-`;
+</div>`;
 }).join(''):'<p class="text-sm text-slate-500 py-3">Todavía no creaste presupuestos.</p>';
 
 // MATERIALES
@@ -417,17 +345,19 @@ $('materialsList').innerHTML=materials.length?materials.map(m=>`
 
 $('paymentsList').innerHTML=payments.length?payments.map(p=>{
 const budget=budgets.find(b=>b.id===p.budget_id);
-
 return `
 <div class="item">
 <p class="font-bold text-green-700">${money(p.amount)}</p>
-<p class="text-sm text-slate-500">${esc(p.payment_date)} · ${esc(p.description || 'Sin descripción')}</p>
-<p class="text-sm">${esc(budget?.description || 'Sin presupuesto asociado')}</p>
+<p class="text-sm text-slate-500">${esc(p.payment_date)} · ${esc(p.description||'Sin descripción')}</p>
+<p class="text-sm">${esc(budget?.description||'Sin presupuesto asociado')}</p>
+<div class="flex gap-2 mt-3">
+<button type="button" class="secondary text-sm" data-edit-payment="${esc(p.id)}">Editar</button>
+<button type="button" class="danger text-sm" data-delete-payment="${esc(p.id)}">Eliminar</button>
 </div>
-`;
+</div>`;
 }).join(''):'<p class="text-sm text-slate-500 py-3">Todavía no registraste pagos.</p>';
 
-// LISTAS DE SELECCIÓN
+// SELECTORES
 
 $('budgetClient').innerHTML='<option value="">Sin cliente asociado</option>'+
 clients.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
@@ -436,149 +366,10 @@ $('paymentBudget').innerHTML='<option value="">Sin presupuesto asociado</option>
 budgets.map(b=>`<option value="${esc(b.id)}">${esc(b.description)} - ${money(b.total)}</option>`).join('');
 }
 
-// DESCARGA DE PRESUPUESTOS EN PDF
-
-$('budgetsList').addEventListener('click',event=>{
-const button=event.target.closest('[data-pdf]');
-if(!button)return;
-
-const budget=budgets.find(b=>b.id===button.dataset.pdf);
-if(!budget)return;
-
-downloadBudgetPDF(budget);
-});
-
-function downloadBudgetPDF(budget){
-
-if(!window.jspdf){
-message('No se pudo cargar el generador PDF. Revisá tu conexión.',true);
-return;
-}
-
-const {jsPDF}=window.jspdf;
-const doc=new jsPDF();
-
-const client=clients.find(c=>c.id===budget.client_id);
-
-const clean=value=>String(value || '')
-.normalize('NFD')
-.replace(/[\u0300-\u036f]/g,'');
-
-const formatMoney=value=>'$ '+Number(value || 0).toLocaleString('es-AR');
-const date=new Date(budget.created_at).toLocaleDateString('es-AR');
-
-doc.setFillColor(23,59,101);
-doc.rect(0,0,210,38,'F');
-
-doc.setTextColor(255,255,255);
-doc.setFontSize(23);
-doc.text('OBRACONTROL',15,17);
-
-doc.setFontSize(11);
-doc.text('PRESUPUESTO DE TRABAJO',15,27);
-
-doc.setTextColor(40,40,40);
-doc.setFontSize(11);
-doc.text('Fecha: '+date,15,52);
-
-doc.setFontSize(15);
-doc.text('Detalle del presupuesto',15,68);
-
-doc.setFontSize(11);
-
-const descriptionLines=doc.splitTextToSize(
-'Trabajo: '+clean(budget.description),175
-);
-
-doc.text(descriptionLines,15,81);
-
-let y=81+descriptionLines.length*6+8;
-
-if(client){
-doc.text('Cliente: '+clean(client.name),15,y);
-y+=8;
-
-if(client.phone){
-doc.text('Telefono: '+clean(client.phone),15,y);
-y+=8;
-}
-
-if(client.city){
-doc.text('Localidad: '+clean(client.city),15,y);
-y+=8;
-}
-}else{
-doc.text('Cliente: No especificado',15,y);
-y+=8;
-}
-
-y+=8;
-
-doc.setFillColor(235,240,246);
-doc.rect(15,y-7,180,12,'F');
-
-doc.setFont(undefined,'bold');
-doc.text('CONCEPTO',20,y);
-doc.text('IMPORTE',150,y);
-
-y+=15;
-
-doc.setFont(undefined,'normal');
-doc.text('Mano de obra',20,y);
-doc.text(formatMoney(budget.labor),150,y);
-
-y+=12;
-
-doc.text('Materiales',20,y);
-doc.text(formatMoney(budget.materials),150,y);
-
-y+=14;
-
-doc.setDrawColor(23,59,101);
-doc.line(15,y,195,y);
-
-y+=12;
-
-doc.setFontSize(15);
-doc.setFont(undefined,'bold');
-doc.text('TOTAL: '+formatMoney(budget.total),20,y);
-
-y+=18;
-
-if(budget.notes){
-doc.setFontSize(11);
-doc.setFont(undefined,'bold');
-doc.text('Observaciones:',15,y);
-
-y+=7;
-
-doc.setFont(undefined,'normal');
-
-const lines=doc.splitTextToSize(clean(budget.notes),175);
-
-if(y+lines.length*6>265){
-doc.addPage();
-y=25;
-}
-
-doc.text(lines,15,y);
-}
-
-doc.setFontSize(9);
-doc.setTextColor(110,110,110);
-doc.text('Presupuesto generado con ObraControl.',15,280);
-
-doc.save('Presupuesto-ObraControl.pdf');
-
-message('¡PDF generado correctamente!');
-}
-
 // GUARDAR REGISTROS
 
 async function saveRecord(table,data,formId){
-
 if(!currentUser)return;
-
 message('Guardando...');
 
 const {error}=await supabase.from(table).insert({
@@ -593,24 +384,295 @@ return;
 
 $(formId).reset();
 
-if(formId==='paymentForm'){
-$('paymentDate').value=todayLocal();
-}
-
-if(formId==='budgetForm'){
-updateBudgetPreview();
-}
+if(formId==='paymentForm')$('paymentDate').value=todayLocal();
+if(formId==='budgetForm')updateBudgetPreview();
 
 message('¡Guardado correctamente!');
-
 await loadData();
+}
+
+// ACTUALIZAR REGISTROS
+
+async function updateRecord(table,id,data){
+if(!currentUser)return;
+message('Actualizando...');
+
+const {error}=await supabase.from(table)
+.update(data)
+.eq('id',id)
+.eq('user_id',currentUser.id);
+
+if(error){
+message('No se pudo actualizar: '+error.message,true);
+return false;
+}
+
+message('¡Registro actualizado correctamente!');
+await loadData();
+return true;
+}
+
+// ELIMINAR REGISTROS
+
+async function deleteRecord(table,id){
+if(!currentUser)return false;
+
+message('Eliminando...');
+
+const {error}=await supabase.from(table)
+.delete()
+.eq('id',id)
+.eq('user_id',currentUser.id);
+
+if(error){
+message('No se pudo eliminar: '+error.message,true);
+return false;
+}
+
+message('Registro eliminado correctamente.');
+await loadData();
+return true;
+}
+
+// ACCIONES DE PRESUPUESTOS Y PDF
+
+$('budgetsList').addEventListener('click',async event=>{
+
+const pdfButton=event.target.closest('[data-pdf]');
+const editButton=event.target.closest('[data-edit-budget]');
+const deleteButton=event.target.closest('[data-delete-budget]');
+
+if(pdfButton){
+const budget=budgets.find(b=>b.id===pdfButton.dataset.pdf);
+if(budget)downloadBudgetPDF(budget);
+return;
+}
+
+if(editButton){
+const b=budgets.find(x=>x.id===editButton.dataset.editBudget);
+if(!b)return;
+
+const description=prompt('Descripción del trabajo:',b.description);
+if(description===null)return;
+if(!description.trim()){
+message('La descripción no puede estar vacía.',true);
+return;
+}
+
+const labor=prompt('Mano de obra ($):',b.labor);
+if(labor===null)return;
+
+const materialsValue=prompt('Materiales ($):',b.materials);
+if(materialsValue===null)return;
+
+const notes=prompt('Notas:',b.notes||'');
+if(notes===null)return;
+
+if(!Number.isFinite(Number(labor))||Number(labor)<0||
+!Number.isFinite(Number(materialsValue))||Number(materialsValue)<0){
+message('Ingresá importes válidos mayores o iguales a cero.',true);
+return;
+}
+
+await updateRecord('budgets',b.id,{
+description:description.trim(),
+labor:Number(labor),
+materials:Number(materialsValue),
+notes:notes.trim()||null
+});
+return;
+}
+
+if(deleteButton){
+const b=budgets.find(x=>x.id===deleteButton.dataset.deleteBudget);
+if(!b)return;
+
+const associated=payments.some(p=>p.budget_id===b.id);
+
+if(associated){
+message('Este presupuesto tiene pagos asociados. Primero eliminá o reasigná esos pagos.',true);
+return;
+}
+
+if(!confirm('¿Seguro que querés eliminar este presupuesto? Esta acción no se puede deshacer.'))return;
+
+await deleteRecord('budgets',b.id);
+}
+});
+
+// ACCIONES DE PAGOS
+
+$('paymentsList').addEventListener('click',async event=>{
+
+const editButton=event.target.closest('[data-edit-payment]');
+const deleteButton=event.target.closest('[data-delete-payment]');
+
+if(editButton){
+const p=payments.find(x=>x.id===editButton.dataset.editPayment);
+if(!p)return;
+
+const amount=prompt('Importe del pago ($):',p.amount);
+if(amount===null)return;
+
+if(!Number.isFinite(Number(amount))||Number(amount)<=0){
+message('Ingresá un importe válido mayor que cero.',true);
+return;
+}
+
+const date=prompt('Fecha del pago (AAAA-MM-DD):',p.payment_date);
+if(date===null)return;
+
+if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){
+message('Ingresá la fecha con formato AAAA-MM-DD.',true);
+return;
+}
+
+const description=prompt('Descripción del pago:',p.description||'');
+if(description===null)return;
+
+const options=[
+'0 - Sin presupuesto asociado',
+...budgets.map((b,i)=>(i+1)+' - '+b.description)
+].join('\n');
+
+const currentIndex=budgets.findIndex(b=>b.id===p.budget_id);
+const defaultChoice=currentIndex>=0?String(currentIndex+1):'0';
+
+const selection=prompt(
+'Elegí el presupuesto asociado escribiendo su número:\n'+options,
+defaultChoice
+);
+
+if(selection===null)return;
+
+const choice=Number(selection);
+
+if(!Number.isInteger(choice)||choice<0||choice>budgets.length){
+message('La opción de presupuesto no es válida.',true);
+return;
+}
+
+const budgetId=choice===0?null:budgets[choice-1].id;
+
+await updateRecord('payments',p.id,{
+amount:Number(amount),
+payment_date:date,
+description:description.trim()||null,
+budget_id:budgetId
+});
+return;
+}
+
+if(deleteButton){
+const p=payments.find(x=>x.id===deleteButton.dataset.deletePayment);
+if(!p)return;
+
+if(!confirm('¿Seguro que querés eliminar este pago? El saldo del presupuesto se actualizará automáticamente.'))return;
+
+await deleteRecord('payments',p.id);
+}
+});
+
+// DESCARGA DE PRESUPUESTOS EN PDF
+
+function downloadBudgetPDF(budget){
+
+if(!window.jspdf){
+message('No se pudo cargar el generador PDF. Revisá tu conexión.',true);
+return;
+}
+
+const {jsPDF}=window.jspdf;
+const doc=new jsPDF();
+const client=clients.find(c=>c.id===budget.client_id);
+
+const clean=value=>String(value||'')
+.normalize('NFD')
+.replace(/[\u0300-\u036f]/g,'');
+
+const formatMoney=value=>'$ '+Number(value||0).toLocaleString('es-AR');
+const date=new Date(budget.created_at).toLocaleDateString('es-AR');
+
+doc.setFillColor(23,59,101);
+doc.rect(0,0,210,38,'F');
+
+doc.setTextColor(255,255,255);
+doc.setFontSize(23);
+doc.text('OBRACONTROL',15,17);
+doc.setFontSize(11);
+doc.text('PRESUPUESTO DE TRABAJO',15,27);
+
+doc.setTextColor(40,40,40);
+doc.setFontSize(11);
+doc.text('Fecha: '+date,15,52);
+doc.setFontSize(15);
+doc.text('Detalle del presupuesto',15,68);
+doc.setFontSize(11);
+
+const descriptionLines=doc.splitTextToSize(
+'Trabajo: '+clean(budget.description),175
+);
+
+doc.text(descriptionLines,15,81);
+let y=81+descriptionLines.length*6+8;
+
+if(client){
+doc.text('Cliente: '+clean(client.name),15,y);
+y+=8;
+if(client.phone){doc.text('Telefono: '+clean(client.phone),15,y);y+=8;}
+if(client.city){doc.text('Localidad: '+clean(client.city),15,y);y+=8;}
+}else{
+doc.text('Cliente: No especificado',15,y);
+y+=8;
+}
+
+y+=8;
+doc.setFillColor(235,240,246);
+doc.rect(15,y-7,180,12,'F');
+doc.setFont(undefined,'bold');
+doc.text('CONCEPTO',20,y);
+doc.text('IMPORTE',150,y);
+y+=15;
+
+doc.setFont(undefined,'normal');
+doc.text('Mano de obra',20,y);
+doc.text(formatMoney(budget.labor),150,y);
+y+=12;
+doc.text('Materiales',20,y);
+doc.text(formatMoney(budget.materials),150,y);
+y+=14;
+
+doc.setDrawColor(23,59,101);
+doc.line(15,y,195,y);
+y+=12;
+
+doc.setFontSize(15);
+doc.setFont(undefined,'bold');
+doc.text('TOTAL: '+formatMoney(budget.total),20,y);
+y+=18;
+
+if(budget.notes){
+doc.setFontSize(11);
+doc.setFont(undefined,'bold');
+doc.text('Observaciones:',15,y);
+y+=7;
+doc.setFont(undefined,'normal');
+const lines=doc.splitTextToSize(clean(budget.notes),175);
+if(y+lines.length*6>265){doc.addPage();y=25;}
+doc.text(lines,15,y);
+}
+
+doc.setFontSize(9);
+doc.setTextColor(110,110,110);
+doc.text('Presupuesto generado con ObraControl.',15,280);
+doc.save('Presupuesto-ObraControl.pdf');
+message('¡PDF generado correctamente!');
 }
 
 // INGRESO
 
 $('authForm').addEventListener('submit',async e=>{
 e.preventDefault();
-
 $('loginBtn').disabled=true;
 authMessage('Ingresando...');
 
@@ -621,11 +683,8 @@ password:$('password').value
 
 $('loginBtn').disabled=false;
 
-if(error){
-authMessage(error.message,true);
-}else if(data.user){
-showApp(data.user);
-}
+if(error)authMessage(error.message,true);
+else if(data.user)showApp(data.user);
 });
 
 // REGISTRO
@@ -634,7 +693,7 @@ $('signupBtn').addEventListener('click',async()=>{
 const email=$('email').value.trim();
 const password=$('password').value;
 
-if(!email || password.length<6){
+if(!email||password.length<6){
 authMessage('Ingresá un correo y una contraseña de al menos 6 caracteres.',true);
 return;
 }
@@ -657,24 +716,19 @@ authMessage('Cuenta creada. Revisá tu correo para confirmar la dirección y des
 
 $('logoutBtn').addEventListener('click',async()=>{
 const {error}=await supabase.auth.signOut();
-
-if(error){
-message(error.message,true);
-}else{
-showAuth();
-}
+if(error)message(error.message,true);
+else showAuth();
 });
 
 // GUARDAR CLIENTE
 
 $('clientForm').addEventListener('submit',e=>{
 e.preventDefault();
-
 saveRecord('clients',{
 name:$('clientName').value.trim(),
-phone:$('clientPhone').value.trim() || null,
-city:$('clientCity').value.trim() || null,
-notes:$('clientNotes').value.trim() || null
+phone:$('clientPhone').value.trim()||null,
+city:$('clientCity').value.trim()||null,
+notes:$('clientNotes').value.trim()||null
 },'clientForm');
 });
 
@@ -682,13 +736,12 @@ notes:$('clientNotes').value.trim() || null
 
 $('budgetForm').addEventListener('submit',e=>{
 e.preventDefault();
-
 saveRecord('budgets',{
 description:$('budgetDescription').value.trim(),
-client_id:$('budgetClient').value || null,
-labor:Number($('budgetLabor').value || 0),
-materials:Number($('budgetMaterials').value || 0),
-notes:$('budgetNotes').value.trim() || null
+client_id:$('budgetClient').value||null,
+labor:Number($('budgetLabor').value||0),
+materials:Number($('budgetMaterials').value||0),
+notes:$('budgetNotes').value.trim()||null
 },'budgetForm');
 });
 
@@ -696,12 +749,11 @@ notes:$('budgetNotes').value.trim() || null
 
 $('materialForm').addEventListener('submit',e=>{
 e.preventDefault();
-
 saveRecord('materials',{
 name:$('materialName').value.trim(),
 quantity:Number($('materialQuantity').value),
 unit:$('materialUnit').value,
-unit_price:Number($('materialPrice').value || 0)
+unit_price:Number($('materialPrice').value||0)
 },'materialForm');
 });
 
@@ -709,12 +761,11 @@ unit_price:Number($('materialPrice').value || 0)
 
 $('paymentForm').addEventListener('submit',e=>{
 e.preventDefault();
-
 saveRecord('payments',{
 amount:Number($('paymentAmount').value),
 payment_date:$('paymentDate').value,
-budget_id:$('paymentBudget').value || null,
-description:$('paymentDescription').value.trim() || null
+budget_id:$('paymentBudget').value||null,
+description:$('paymentDescription').value.trim()||null
 },'paymentForm');
 });
 
@@ -722,8 +773,8 @@ description:$('paymentDescription').value.trim() || null
 
 function updateBudgetPreview(){
 $('budgetPreview').textContent=money(
-Number($('budgetLabor').value || 0)+
-Number($('budgetMaterials').value || 0)
+Number($('budgetLabor').value||0)+
+Number($('budgetMaterials').value||0)
 );
 }
 
@@ -736,7 +787,6 @@ document.querySelectorAll('[data-tab]').forEach(button=>{
 button.addEventListener('click',()=>{
 document.querySelectorAll('.tab').forEach(t=>t.classList.add('hidden'));
 document.querySelectorAll('[data-tab]').forEach(b=>b.classList.remove('active'));
-
 $('tab-'+button.dataset.tab).classList.remove('hidden');
 button.classList.add('active');
 });
@@ -745,20 +795,13 @@ button.classList.add('active');
 // SESIÓN DE SUPABASE
 
 supabase.auth.onAuthStateChange((_event,session)=>{
-if(session?.user && !currentUser){
-showApp(session.user);
-}
-
-if(!session?.user && currentUser){
-showAuth();
-}
+if(session?.user&&!currentUser)showApp(session.user);
+if(!session?.user&&currentUser)showAuth();
 });
 
 const {data:{session}}=await supabase.auth.getSession();
 
-if(session?.user){
-showApp(session.user);
-}
+if(session?.user)showApp(session.user);
 
 </script>
 </body>
