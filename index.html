@@ -3,159 +3,242 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ObraControl 1.5</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
-body{font-family:Arial,sans-serif;background:#f3f5f8;color:#172033}
-.panel{background:white;border-radius:14px;padding:16px;box-shadow:0 2px 10px #0000000a}
-input,select,textarea{width:100%;padding:12px;border:1px solid #d8dee8;border-radius:9px;margin-top:5px;background:white}
-label{font-size:13px;font-weight:600;color:#46536a}
-button{cursor:pointer}
-.primary{background:#173b65;color:white;padding:12px 16px;border-radius:9px;font-weight:700}
-.secondary{background:#e8eef5;color:#173b65;padding:10px 14px;border-radius:9px;font-weight:600}
-.danger{background:#fee2e2;color:#991b1b;padding:10px 14px;border-radius:9px;font-weight:600}
-.navbtn{padding:10px 12px;border-radius:9px;background:#e8eef5;color:#173b65;font-weight:600}
-.navbtn.active{background:#173b65;color:white}
-.item{border-bottom:1px solid #edf0f4;padding:14px 0}
-.item:last-child{border:0}
-.hidden{display:none!important}
-.status{display:inline-block;padding:5px 10px;border-radius:20px;font-size:12px;font-weight:700}
-.pending{background:#fee2e2;color:#991b1b}
-.partial{background:#fef3c7;color:#92400e}
+body{font-family:Arial,sans-serif;background:#f1f5f9;color:#1e293b}
+.card{background:white;border-radius:14px;padding:18px;box-shadow:0 2px 8px #0000000d}
+input,select,textarea{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:11px;margin-top:5px;background:white}
+label{display:block;font-size:14px;font-weight:600;margin-top:12px}
+button{border-radius:8px;padding:10px 14px;font-weight:600;cursor:pointer}
+.primary{background:#173b65;color:white}
+.secondary{background:#e2e8f0;color:#334155}
+.danger{background:#fee2e2;color:#b91c1c}
+.item{border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-top:12px;background:white}
+.tab-button{background:#e2e8f0;color:#334155;white-space:nowrap}
+.tab-button.active{background:#173b65;color:white}
+.status{font-size:12px;padding:5px 9px;border-radius:20px;font-weight:bold}
 .paid{background:#dcfce7;color:#166534}
-.noamount{background:#e5e7eb;color:#374151}
+.partial{background:#fef3c7;color:#92400e}
+.pending{background:#fee2e2;color:#991b1b}
+.noamount{background:#e2e8f0;color:#475569}
+.hidden{display:none!important}
 </style>
 </head>
-<body>
 
-<header class="bg-slate-900 text-white p-4">
-<div class="max-w-5xl mx-auto flex justify-between items-center">
-<div>
-<h1 class="text-2xl font-bold">ObraControl</h1>
-<p class="text-xs text-slate-300">Gestioná tus trabajos y presupuestos</p>
+<body>
+<main class="max-w-5xl mx-auto p-4">
+
+<!-- INGRESO -->
+<section id="auth" class="max-w-md mx-auto mt-10">
+<div class="card">
+<div class="text-center mb-6">
+<h1 class="text-3xl font-bold text-blue-900">ObraControl</h1>
+<p class="text-slate-500 mt-2">Administrá tus trabajos y presupuestos</p>
 </div>
-<span class="text-xs bg-blue-900 px-3 py-2 rounded-full">VERSIÓN 1.5</span>
+
+<form id="authForm">
+<label>Correo electrónico</label>
+<input id="email" type="email" required placeholder="tu correo">
+
+<label>Contraseña</label>
+<input id="password" type="password" required placeholder="Tu contraseña">
+
+<button id="loginBtn" class="primary w-full mt-5" type="submit">Ingresar</button>
+</form>
+
+<button id="signupBtn" class="secondary w-full mt-3" type="button">Crear cuenta</button>
+<p id="authMessage" class="text-sm mt-4"></p>
+</div>
+</section>
+
+<!-- APLICACIÓN -->
+<section id="app" class="hidden">
+
+<header class="card mb-4">
+<div class="flex flex-wrap justify-between items-center gap-3">
+<div>
+<h1 class="text-2xl font-bold text-blue-900">ObraControl</h1>
+<p class="text-sm text-slate-500">Control de obras y presupuestos</p>
+</div>
+<div>
+<p id="userEmail" class="text-xs text-slate-500 mb-2"></p>
+<button id="logoutBtn" class="secondary text-sm">Cerrar sesión</button>
+</div>
 </div>
 </header>
 
-<main class="max-w-5xl mx-auto p-3 sm:p-5">
-
-<section id="auth" class="panel max-w-md mx-auto mt-8">
-<h2 class="text-xl font-bold mb-2">Ingresar a ObraControl</h2>
-<p class="text-sm text-slate-500 mb-4">Creá tu cuenta o ingresá para administrar tu negocio.</p>
-<form id="authForm" class="space-y-3">
-<div>
-<label>Correo electrónico</label>
-<input id="email" type="email" required placeholder="Tu correo">
+<!-- RESUMEN -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+<div class="card">
+<p class="text-sm text-slate-500">Total presupuestado</p>
+<p id="totalBudgeted" class="text-xl font-bold text-blue-900">$0</p>
 </div>
-<div>
-<label>Contraseña</label>
-<input id="password" type="password" minlength="6" required placeholder="Mínimo 6 caracteres">
+<div class="card">
+<p class="text-sm text-slate-500">Total cobrado</p>
+<p id="totalCollected" class="text-xl font-bold text-green-700">$0</p>
 </div>
-<button class="primary w-full" type="submit" id="loginBtn">Ingresar</button>
-<button class="secondary w-full" type="button" id="signupBtn">Crear cuenta</button>
-</form>
-<p id="authMessage" class="text-sm mt-4"></p>
-</section>
-
-<section id="app" class="hidden">
-
-<div class="flex justify-between items-center gap-3 my-4">
-<div>
-<p class="text-xs text-slate-500">Sesión iniciada</p>
-<p id="userEmail" class="font-semibold text-sm"></p>
+<div class="card">
+<p class="text-sm text-slate-500">Saldo pendiente</p>
+<p id="totalPending" class="text-xl font-bold text-red-700">$0</p>
 </div>
-<button id="logoutBtn" class="secondary text-sm">Cerrar sesión</button>
 </div>
 
-<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-<div class="panel"><p class="text-xs text-slate-500">Clientes</p><p id="countClients" class="text-2xl font-bold">0</p></div>
-<div class="panel"><p class="text-xs text-slate-500">Presupuestos</p><p id="countBudgets" class="text-2xl font-bold">0</p></div>
-<div class="panel"><p class="text-xs text-slate-500">Materiales</p><p id="countMaterials" class="text-2xl font-bold">0</p></div>
-<div class="panel"><p class="text-xs text-slate-500">Pagos registrados</p><p id="countPayments" class="text-2xl font-bold">0</p></div>
-</div>
-
-<h2 class="font-bold text-lg mb-2">Resumen de cobros</h2>
-<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
-<div class="panel"><p class="text-xs text-slate-500">Total presupuestado</p><p id="totalBudgeted" class="text-xl font-bold">$0</p></div>
-<div class="panel"><p class="text-xs text-slate-500">Total cobrado</p><p id="totalCollected" class="text-xl font-bold text-green-700">$0</p></div>
-<div class="panel"><p class="text-xs text-slate-500">Saldo pendiente</p><p id="totalPending" class="text-xl font-bold text-red-700">$0</p></div>
-</div>
-
-<nav class="flex flex-wrap gap-2 mb-4">
-<button class="navbtn active" data-tab="clients">Clientes</button>
-<button class="navbtn" data-tab="budgets">Presupuestos</button>
-<button class="navbtn" data-tab="materials">Materiales</button>
-<button class="navbtn" data-tab="payments">Pagos</button>
+<!-- NAVEGACIÓN -->
+<nav class="flex gap-2 overflow-x-auto pb-3 mb-3">
+<button class="tab-button active" data-tab="budgets">Presupuestos</button>
+<button class="tab-button" data-tab="clients">Clientes</button>
+<button class="tab-button" data-tab="materials">Materiales</button>
+<button class="tab-button" data-tab="payments">Pagos</button>
 </nav>
 
-<section id="tab-clients" class="tab panel">
-<h2 class="text-xl font-bold mb-3">Mis clientes</h2>
-<form id="clientForm" class="space-y-3">
-<div><label>Nombre del cliente *</label><input id="clientName" required placeholder="Nombre y apellido"></div>
-<div><label>Teléfono</label><input id="clientPhone" placeholder="Teléfono"></div>
-<div><label>Localidad</label><input id="clientCity" placeholder="Localidad"></div>
-<div><label>Notas</label><textarea id="clientNotes" rows="2" placeholder="Detalles del cliente"></textarea></div>
-<button class="primary w-full">Guardar cliente</button>
-</form>
-<h3 class="font-bold mt-6 mb-2">Clientes registrados</h3>
-<div id="clientsList"></div>
-</section>
+<p id="appMessage" class="text-sm mb-4"></p>
 
-<section id="tab-budgets" class="tab panel hidden">
-<h2 class="text-xl font-bold mb-3">Crear presupuesto</h2>
-<form id="budgetForm" class="space-y-3">
-<div><label>Descripción del trabajo *</label><input id="budgetDescription" required placeholder="Ej. Pintura de vivienda"></div>
-<div><label>Cliente (opcional)</label><select id="budgetClient"><option value="">Sin cliente asociado</option></select></div>
-<div><label>Mano de obra ($)</label><input id="budgetLabor" type="number" min="0" step="0.01" value="0"></div>
-<div><label>Materiales ($)</label><input id="budgetMaterials" type="number" min="0" step="0.01" value="0"></div>
-<div class="bg-slate-100 p-3 rounded-lg">
-<p class="text-sm text-slate-500">Total estimado</p>
-<p id="budgetPreview" class="text-2xl font-bold">$0</p>
-</div>
-<div><label>Notas</label><textarea id="budgetNotes" rows="2" placeholder="Detalles y condiciones"></textarea></div>
-<button class="primary w-full">Guardar presupuesto</button>
-</form>
-<h3 class="font-bold mt-6 mb-2">Mis presupuestos y saldos</h3>
-<div id="budgetsList"></div>
-</section>
+<!-- PRESUPUESTOS -->
+<section id="tab-budgets" class="tab">
+<div class="card mb-4">
+<h2 class="text-xl font-bold">Nuevo presupuesto</h2>
+<p class="text-sm text-slate-500 mt-1">Cargá un trabajo y calculá su importe.</p>
 
-<section id="tab-materials" class="tab panel hidden">
-<h2 class="text-xl font-bold mb-3">Materiales</h2>
-<form id="materialForm" class="space-y-3">
-<div><label>Nombre del material *</label><input id="materialName" required placeholder="Ej. Pintura látex"></div>
-<div class="grid grid-cols-2 gap-3">
-<div><label>Cantidad</label><input id="materialQuantity" type="number" min="0.01" step="0.01" value="1" required></div>
-<div><label>Unidad</label>
-<select id="materialUnit">
-<option>unidad</option><option>litro</option><option>kilo</option><option>bolsa</option><option>metro</option><option>m²</option><option>caja</option><option>rollo</option>
+<form id="budgetForm">
+<label>Descripción del trabajo</label>
+<input id="budgetDescription" required placeholder="Ej. Pintura de interior">
+
+<label>Cliente</label>
+<select id="budgetClient">
+<option value="">Sin cliente asociado</option>
 </select>
+
+<label>Mano de obra ($)</label>
+<input id="budgetLabor" type="number" min="0" step="0.01" value="0" required>
+
+<label>Materiales ($)</label>
+<input id="budgetMaterials" type="number" min="0" step="0.01" value="0" required>
+
+<div class="bg-slate-50 rounded-lg p-3 mt-4">
+<p class="text-sm text-slate-500">Total del presupuesto</p>
+<p id="budgetPreview" class="text-2xl font-bold text-blue-900">$0</p>
 </div>
-</div>
-<div><label>Precio por unidad ($)</label><input id="materialPrice" type="number" min="0" step="0.01" value="0"></div>
-<button class="primary w-full">Guardar material</button>
+
+<label>Observaciones</label>
+<textarea id="budgetNotes" rows="2" placeholder="Detalles adicionales"></textarea>
+
+<button class="primary w-full mt-4" type="submit">Guardar presupuesto</button>
 </form>
-<h3 class="font-bold mt-6 mb-2">Materiales registrados</h3>
+</div>
+
+<div class="card">
+<div class="flex justify-between items-center gap-2">
+<h2 class="text-xl font-bold">Mis presupuestos</h2>
+<span class="text-sm text-slate-500" id="countBudgets">0</span>
+</div>
+<div id="budgetsList"></div>
+</div>
+</section>
+
+<!-- CLIENTES -->
+<section id="tab-clients" class="tab hidden">
+<div class="card mb-4">
+<h2 class="text-xl font-bold">Nuevo cliente</h2>
+<form id="clientForm">
+<label>Nombre del cliente</label>
+<input id="clientName" required placeholder="Nombre y apellido">
+
+<label>Teléfono</label>
+<input id="clientPhone" placeholder="Teléfono">
+
+<label>Localidad</label>
+<input id="clientCity" placeholder="Localidad">
+
+<label>Notas</label>
+<textarea id="clientNotes" rows="2" placeholder="Información adicional"></textarea>
+
+<button class="primary w-full mt-4" type="submit">Guardar cliente</button>
+</form>
+</div>
+
+<div class="card">
+<div class="flex justify-between items-center">
+<h2 class="text-xl font-bold">Mis clientes</h2>
+<span id="countClients" class="text-sm text-slate-500">0</span>
+</div>
+<div id="clientsList"></div>
+</div>
+</section>
+
+<!-- MATERIALES -->
+<section id="tab-materials" class="tab hidden">
+<div class="card mb-4">
+<h2 class="text-xl font-bold">Agregar material</h2>
+<form id="materialForm">
+<label>Nombre del material</label>
+<input id="materialName" required placeholder="Ej. Pintura látex">
+
+<label>Cantidad</label>
+<input id="materialQuantity" type="number" min="0.01" step="0.01" required placeholder="Cantidad">
+
+<label>Unidad</label>
+<select id="materialUnit">
+<option value="unidad">Unidad</option>
+<option value="litro">Litro</option>
+<option value="kilo">Kilo</option>
+<option value="bolsa">Bolsa</option>
+<option value="metro">Metro</option>
+<option value="m²">m²</option>
+<option value="caja">Caja</option>
+<option value="rollo">Rollo</option>
+</select>
+
+<label>Precio por unidad ($)</label>
+<input id="materialPrice" type="number" min="0" step="0.01" required placeholder="Precio">
+
+<button class="primary w-full mt-4" type="submit">Guardar material</button>
+</form>
+</div>
+
+<div class="card">
+<div class="flex justify-between items-center">
+<h2 class="text-xl font-bold">Mis materiales</h2>
+<span id="countMaterials" class="text-sm text-slate-500">0</span>
+</div>
 <div id="materialsList"></div>
+</div>
 </section>
 
-<section id="tab-payments" class="tab panel hidden">
-<h2 class="text-xl font-bold mb-3">Registrar pago</h2>
-<form id="paymentForm" class="space-y-3">
-<div><label>Importe recibido ($) *</label><input id="paymentAmount" type="number" min="0.01" step="0.01" required placeholder="Ej. 50000"></div>
-<div><label>Fecha del pago</label><input id="paymentDate" type="date" required></div>
-<div><label>Presupuesto asociado (opcional)</label><select id="paymentBudget"><option value="">Sin presupuesto asociado</option></select></div>
-<p class="text-xs text-slate-500">Para descontar el pago del saldo pendiente, seleccioná el presupuesto correspondiente.</p>
-<div><label>Descripción</label><input id="paymentDescription" placeholder="Ej. Seña / anticipo / saldo"></div>
-<button class="primary w-full">Guardar pago</button>
+<!-- PAGOS -->
+<section id="tab-payments" class="tab hidden">
+<div class="card mb-4">
+<h2 class="text-xl font-bold">Registrar pago</h2>
+<form id="paymentForm">
+<label>Importe del pago ($)</label>
+<input id="paymentAmount" type="number" min="0.01" step="0.01" required placeholder="Importe">
+
+<label>Fecha del pago</label>
+<input id="paymentDate" type="date" required>
+
+<label>Presupuesto asociado</label>
+<select id="paymentBudget">
+<option value="">Sin presupuesto asociado</option>
+</select>
+
+<label>Descripción</label>
+<input id="paymentDescription" placeholder="Ej. Seña, anticipo, saldo">
+
+<button class="primary w-full mt-4" type="submit">Guardar pago</button>
 </form>
-<h3 class="font-bold mt-6 mb-2">Pagos registrados</h3>
+</div>
+
+<div class="card">
+<div class="flex justify-between items-center">
+<h2 class="text-xl font-bold">Mis pagos</h2>
+<span id="countPayments" class="text-sm text-slate-500">0</span>
+</div>
 <div id="paymentsList"></div>
+</div>
 </section>
 
-<p id="appMessage" class="text-sm mt-4"></p>
 </section>
 </main>
 
@@ -253,7 +336,6 @@ message('Datos actualizados correctamente.');
 }
 
 function renderAll(){
-
 $('countClients').textContent=clients.length;
 $('countBudgets').textContent=budgets.length;
 $('countMaterials').textContent=materials.length;
@@ -512,13 +594,10 @@ message('Ingresá importes válidos mayores o iguales a cero.',true);
 return;
 }
 
-const total=Number(labor)+Number(materialsValue);
-
 await updateRecord('budgets',b.id,{
 description:description.trim(),
 labor:Number(labor),
 materials:Number(materialsValue),
-total,
 notes:notes.trim()||null
 });
 return;
@@ -751,7 +830,6 @@ description:$('budgetDescription').value.trim(),
 client_id:$('budgetClient').value||null,
 labor,
 materials:materialsValue,
-total:labor+materialsValue,
 notes:$('budgetNotes').value.trim()||null
 },'budgetForm');
 });
