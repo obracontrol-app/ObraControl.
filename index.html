@@ -36,7 +36,7 @@ button{cursor:pointer}
 <h1 class="text-2xl font-bold">ObraControl</h1>
 <p class="text-xs text-slate-300">Gestioná tus trabajos y presupuestos</p>
 </div>
-<span class="text-xs bg-blue-900 px-3 py-2 rounded-full">VERSIÓN 1.3</span>
+<span class="text-xs bg-blue-900 px-3 py-2 rounded-full">VERSIÓN 1.4</span>
 </div>
 </header>
 
@@ -108,10 +108,7 @@ button{cursor:pointer}
 <h2 class="text-xl font-bold mb-3">Crear presupuesto</h2>
 <form id="budgetForm" class="space-y-3">
 <div><label>Descripción del trabajo *</label><input id="budgetDescription" required placeholder="Ej. Pintura de vivienda"></div>
-<div>
-<label>Cliente (opcional)</label>
-<select id="budgetClient"><option value="">Sin cliente asociado</option></select>
-</div>
+<div><label>Cliente (opcional)</label><select id="budgetClient"><option value="">Sin cliente asociado</option></select></div>
 <div><label>Mano de obra ($)</label><input id="budgetLabor" type="number" min="0" step="0.01" value="0"></div>
 <div><label>Materiales ($)</label><input id="budgetMaterials" type="number" min="0" step="0.01" value="0"></div>
 <div class="bg-slate-100 p-3 rounded-lg">
@@ -131,8 +128,7 @@ button{cursor:pointer}
 <div><label>Nombre del material *</label><input id="materialName" required placeholder="Ej. Pintura látex"></div>
 <div class="grid grid-cols-2 gap-3">
 <div><label>Cantidad</label><input id="materialQuantity" type="number" min="0.01" step="0.01" value="1" required></div>
-<div>
-<label>Unidad</label>
+<div><label>Unidad</label>
 <select id="materialUnit">
 <option>unidad</option><option>litro</option><option>kilo</option><option>bolsa</option><option>metro</option><option>m²</option><option>caja</option><option>rollo</option>
 </select>
@@ -150,10 +146,7 @@ button{cursor:pointer}
 <form id="paymentForm" class="space-y-3">
 <div><label>Importe recibido ($) *</label><input id="paymentAmount" type="number" min="0.01" step="0.01" required placeholder="Ej. 50000"></div>
 <div><label>Fecha del pago</label><input id="paymentDate" type="date" required></div>
-<div>
-<label>Presupuesto asociado (opcional)</label>
-<select id="paymentBudget"><option value="">Sin presupuesto asociado</option></select>
-</div>
+<div><label>Presupuesto asociado (opcional)</label><select id="paymentBudget"><option value="">Sin presupuesto asociado</option></select></div>
 <p class="text-xs text-slate-500">Para descontar el pago del saldo pendiente, seleccioná el presupuesto correspondiente.</p>
 <div><label>Descripción</label><input id="paymentDescription" placeholder="Ej. Seña / anticipo / saldo"></div>
 <button class="primary w-full">Guardar pago</button>
@@ -171,7 +164,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const supabase=createClient(
 'https://uprvpspbbvywfhkyogiu.supabase.co',
-'sb_publishable_1oGd-6Zof5H-GkTasQ8gfA_ZMLw-UG'
+'sb_publishable_1oGd-6Zof5H-GkTasQ8gfA_Z3MLw-UG'
 );
 
 let currentUser=null;
@@ -290,7 +283,6 @@ $('totalCollected').textContent=money(totalCollected);
 $('totalPending').textContent=money(totalPending);
 
 // CLIENTES
-
 $('clientsList').innerHTML=clients.length?clients.map(c=>`
 <div class="item">
 <p class="font-bold">${esc(c.name)}</p>
@@ -300,7 +292,6 @@ ${c.notes?`<p class="text-sm mt-1">${esc(c.notes)}</p>`:''}
 `).join(''):'<p class="text-sm text-slate-500 py-3">Todavía no cargaste clientes.</p>';
 
 // PRESUPUESTOS
-
 $('budgetsList').innerHTML=budgets.length?budgets.map(b=>{
 const client=clients.find(c=>c.id===b.client_id);
 const total=Number(b.total||0);
@@ -332,7 +323,6 @@ ${b.notes?`<p class="text-sm text-slate-500 mt-2">${esc(b.notes)}</p>`:''}
 }).join(''):'<p class="text-sm text-slate-500 py-3">Todavía no creaste presupuestos.</p>';
 
 // MATERIALES
-
 $('materialsList').innerHTML=materials.length?materials.map(m=>`
 <div class="item">
 <p class="font-bold">${esc(m.name)}</p>
@@ -342,7 +332,6 @@ $('materialsList').innerHTML=materials.length?materials.map(m=>`
 `).join(''):'<p class="text-sm text-slate-500 py-3">Todavía no cargaste materiales.</p>';
 
 // PAGOS
-
 $('paymentsList').innerHTML=payments.length?payments.map(p=>{
 const budget=budgets.find(b=>b.id===p.budget_id);
 return `
@@ -358,7 +347,6 @@ return `
 }).join(''):'<p class="text-sm text-slate-500 py-3">Todavía no registraste pagos.</p>';
 
 // SELECTORES
-
 $('budgetClient').innerHTML='<option value="">Sin cliente asociado</option>'+
 clients.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
 
@@ -367,7 +355,6 @@ budgets.map(b=>`<option value="${esc(b.id)}">${esc(b.description)} - ${money(b.t
 }
 
 // GUARDAR REGISTROS
-
 async function saveRecord(table,data,formId){
 if(!currentUser)return;
 message('Guardando...');
@@ -392,7 +379,6 @@ await loadData();
 }
 
 // ACTUALIZAR REGISTROS
-
 async function updateRecord(table,id,data){
 if(!currentUser)return;
 message('Actualizando...');
@@ -413,10 +399,8 @@ return true;
 }
 
 // ELIMINAR REGISTROS
-
 async function deleteRecord(table,id){
 if(!currentUser)return false;
-
 message('Eliminando...');
 
 const {error}=await supabase.from(table)
@@ -435,7 +419,6 @@ return true;
 }
 
 // ACCIONES DE PRESUPUESTOS Y PDF
-
 $('budgetsList').addEventListener('click',async event=>{
 
 const pdfButton=event.target.closest('[data-pdf]');
@@ -488,20 +471,17 @@ const b=budgets.find(x=>x.id===deleteButton.dataset.deleteBudget);
 if(!b)return;
 
 const associated=payments.some(p=>p.budget_id===b.id);
-
 if(associated){
 message('Este presupuesto tiene pagos asociados. Primero eliminá o reasigná esos pagos.',true);
 return;
 }
 
 if(!confirm('¿Seguro que querés eliminar este presupuesto? Esta acción no se puede deshacer.'))return;
-
 await deleteRecord('budgets',b.id);
 }
 });
 
 // ACCIONES DE PAGOS
-
 $('paymentsList').addEventListener('click',async event=>{
 
 const editButton=event.target.closest('[data-edit-payment]');
@@ -544,7 +524,6 @@ defaultChoice
 );
 
 if(selection===null)return;
-
 const choice=Number(selection);
 
 if(!Number.isInteger(choice)||choice<0||choice>budgets.length){
@@ -568,13 +547,11 @@ const p=payments.find(x=>x.id===deleteButton.dataset.deletePayment);
 if(!p)return;
 
 if(!confirm('¿Seguro que querés eliminar este pago? El saldo del presupuesto se actualizará automáticamente.'))return;
-
 await deleteRecord('payments',p.id);
 }
 });
 
 // DESCARGA DE PRESUPUESTOS EN PDF
-
 function downloadBudgetPDF(budget){
 
 if(!window.jspdf){
@@ -670,7 +647,6 @@ message('¡PDF generado correctamente!');
 }
 
 // INGRESO
-
 $('authForm').addEventListener('submit',async e=>{
 e.preventDefault();
 $('loginBtn').disabled=true;
@@ -688,7 +664,6 @@ else if(data.user)showApp(data.user);
 });
 
 // REGISTRO
-
 $('signupBtn').addEventListener('click',async()=>{
 const email=$('email').value.trim();
 const password=$('password').value;
@@ -713,7 +688,6 @@ authMessage('Cuenta creada. Revisá tu correo para confirmar la dirección y des
 });
 
 // CERRAR SESIÓN
-
 $('logoutBtn').addEventListener('click',async()=>{
 const {error}=await supabase.auth.signOut();
 if(error)message(error.message,true);
@@ -721,7 +695,6 @@ else showAuth();
 });
 
 // GUARDAR CLIENTE
-
 $('clientForm').addEventListener('submit',e=>{
 e.preventDefault();
 saveRecord('clients',{
@@ -733,7 +706,6 @@ notes:$('clientNotes').value.trim()||null
 });
 
 // GUARDAR PRESUPUESTO
-
 $('budgetForm').addEventListener('submit',e=>{
 e.preventDefault();
 saveRecord('budgets',{
@@ -746,7 +718,6 @@ notes:$('budgetNotes').value.trim()||null
 });
 
 // GUARDAR MATERIAL
-
 $('materialForm').addEventListener('submit',e=>{
 e.preventDefault();
 saveRecord('materials',{
@@ -758,7 +729,6 @@ unit_price:Number($('materialPrice').value||0)
 });
 
 // GUARDAR PAGO
-
 $('paymentForm').addEventListener('submit',e=>{
 e.preventDefault();
 saveRecord('payments',{
@@ -770,7 +740,6 @@ description:$('paymentDescription').value.trim()||null
 });
 
 // CALCULAR TOTAL
-
 function updateBudgetPreview(){
 $('budgetPreview').textContent=money(
 Number($('budgetLabor').value||0)+
@@ -782,7 +751,6 @@ $('budgetLabor').addEventListener('input',updateBudgetPreview);
 $('budgetMaterials').addEventListener('input',updateBudgetPreview);
 
 // NAVEGACIÓN
-
 document.querySelectorAll('[data-tab]').forEach(button=>{
 button.addEventListener('click',()=>{
 document.querySelectorAll('.tab').forEach(t=>t.classList.add('hidden'));
@@ -793,7 +761,6 @@ button.classList.add('active');
 });
 
 // SESIÓN DE SUPABASE
-
 supabase.auth.onAuthStateChange((_event,session)=>{
 if(session?.user&&!currentUser)showApp(session.user);
 if(!session?.user&&currentUser)showAuth();
