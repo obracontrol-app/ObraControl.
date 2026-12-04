@@ -84,3 +84,25 @@ Tratamiento recomendado:
 ### Decisión
 
 No desplegar todavía las funciones ni aplicar la migración. Resolver primero el control de orders pendientes y el control de entorno; luego realizar pruebas de Sandbox con una cuenta compradora de prueba y una order real de prueba. La interfaz de simulación local no sustituye esas pruebas.
+
+
+## Tercera pasada — mitigaciones incorporadas en desarrollo
+
+En la rama `version-1.7-desarrollo` se agregaron cambios de código (todavía no desplegados):
+
+- La creación de checkout ahora reserva el cobro mediante `reserve_obracontrol_payment`, con bloqueo transaccional por usuario.
+- Un usuario no puede tener dos órdenes de Mercado Pago pendientes al mismo tiempo; una solicitud del mismo plan y período reutiliza el mismo registro, UUID y clave `X-Idempotency-Key`.
+- Si intenta iniciar otro plan/período mientras existe un pago pendiente, el backend devuelve conflicto y no crea una segunda orden.
+- Se guarda el `checkout_url` para permitir reanudar el mismo checkout.
+- El webhook requiere `MERCADOPAGO_EXPECT_LIVE_MODE` y compara su valor con `order.live_mode` antes de procesar.
+
+### Pruebas aún obligatorias
+
+- Ejecutar dos llamadas simultáneas y confirmar que Mercado Pago recibe una sola orden.
+- Repetir la solicitud después de un timeout y verificar que se reutilice la misma clave de idempotencia.
+- Confirmar que un pago pendiente no pueda ser reemplazado por otro plan sin resolver el anterior.
+- Probar el webhook con `live_mode=false` y `live_mode=true` contra configuraciones opuestas; ambos casos deben ser rechazados.
+- Probar la llegada del webhook antes de que la Edge Function guarde el enlace de checkout.
+- Definir un proceso administrativo para resolver órdenes pendientes abandonadas o sin enlace recuperable. No se debe expirar automáticamente una orden sin consultar primero su estado al proveedor.
+
+Estas modificaciones son código preparado para revisión. La migración no fue aplicada, las funciones no fueron desplegadas y no hubo llamadas a Mercado Pago ni cambios en producción.
