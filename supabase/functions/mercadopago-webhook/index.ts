@@ -111,59 +111,20 @@ Deno.serve(async (req) => {
       return json({ received: true, payment_status: status });
     }
 
-    const now = new Date();
-    const { data: currentSub } = await admin.from("subscriptions")
-      .select("id,current_period_end")
-      .eq("user_id", billing.user_id)
-      .maybeSingle();
+    const { data: activation, error: activationError } = await admin.rpc("apply_obracontrol_payment", {
+      p_billing_id: billing.id,
+      p_provider_payment_id: dataId,
+      p_amount: Number(payment.transaction_amount),
+      p_currency: String(payment.currency_id ?? ""),
+    });
 
-    const currentEnd = currentSub?.current_period_end ? new Date(currentSub.current_period_end) : now;
-    const startFrom = currentEnd > now ? currentEnd : now;
-    const newEnd = new Date(startFrom);
-    if (billing.billing_cycle === "annual") newEnd.setUTCMonth(newEnd.getUTCMonth() + 12);
-    else newEnd.setUTCMonth(newEnd.getUTCMonth() + 1);
-
-    const { error: paymentUpdateError } = await admin.from("billing_payments")
-      .update({
-        provider_payment_id: dataId,
-        status: "approved",
-        paid_at: now.toISOString(),
-        updated_at: now.toISOString(),
-      })
-      .eq("id", billing.id)
-      .neq("status", "approved");
-
-    if (paymentUpdateError) {
-      console.error("No se pudo acreditar el pago:", paymentUpdateError);
-      return json({ error: "No se pudo registrar el pago." }, 500);
+    if (activationError) {
+      console.error("No se pudo acreditar el pago de forma atómica:", activationError);
+      return json({ error: "No se pudo activar la suscripción; el proveedor podrá reintentar." }, 500);
     }
 
-    const subscriptionData = {
-      plan_id: billing.plan_id,
-      status: "active",
-      started_at: now.toISOString(),
-      current_period_end: newEnd.toISOString(),
-      trial_ends_at: null,
-      legacy_until: null,
-      updated_at: now.toISOString(),
-    };
-
-    let subscriptionError;
-    if (currentSub?.id) {
-      const result = await admin.from("subscriptions")
-        .update(subscriptionData)
-        .eq("id", currentSub.id);
-      subscriptionError = result.error;
-    } else {
-      const result = await admin.from("subscriptions")
-        .insert({ user_id: billing.user_id, ...subscriptionData });
-      subscriptionError = result.error;
-    }
-
-    if (subscriptionError) {
-      console.error("El pago quedó aprobado pero no se pudo activar la suscripción:", subscriptionError);
-      // Se responde 500 para que Mercado Pago reintente la notificación.
-      return json({ error: "Pago aprobado; activación pendiente de reintento." }, 500);
+    if (activation?.already_processed) {
+      return json({ received: true, already_processed: true });
     }
 
     return json({ received: true, activated: true });
