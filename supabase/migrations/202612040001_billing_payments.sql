@@ -120,10 +120,23 @@ set search_path = pg_catalog
 as $$
 declare
   v_payment public.billing_payments%rowtype;
+  v_user_id uuid;
   v_start timestamptz;
   v_end timestamptz;
   v_now timestamptz := now();
 begin
+  -- Mantener el mismo orden de bloqueo que reserve_obracontrol_payment:
+  -- primero advisory lock por usuario y después la fila del cobro.
+  select user_id into v_user_id
+  from public.billing_payments
+  where id = p_billing_id;
+
+  if not found then
+    raise exception 'No existe el cobro solicitado.';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(v_user_id::text, 1));
+
   select * into v_payment
   from public.billing_payments
   where id = p_billing_id
@@ -136,8 +149,6 @@ begin
   if v_payment.status = 'approved' then
     return jsonb_build_object('already_processed', true);
   end if;
-
-  perform pg_advisory_xact_lock(hashtextextended(v_payment.user_id::text, 0));
 
   if v_payment.status in ('cancelled','refunded','partially_refunded','failed') then
     raise exception 'El cobro no admite acreditación.';
