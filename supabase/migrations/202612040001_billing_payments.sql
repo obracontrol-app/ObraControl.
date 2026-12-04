@@ -91,7 +91,7 @@ begin
     'provider_order_id', null, 'checkout_url', null
   );
 end;
-$;
+$$;
 
 revoke all on function public.reserve_obracontrol_payment(uuid,uuid,text,numeric)
   from public, anon, authenticated;
