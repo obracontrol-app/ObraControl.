@@ -75,7 +75,18 @@ Deno.serve(async (req) => {
       return json({ error: "No pudimos iniciar el pago. Intentá nuevamente." }, 500);
     }
 
-    const appUrl = "https://obracontrol-pearl.vercel.app";
+    const productionUrl = "https://obracontrol-pearl.vercel.app";
+    const requestOrigin = req.headers.get("Origin") ?? "";
+    let appUrl = productionUrl;
+    try {
+      const originUrl = new URL(requestOrigin);
+      const isProduction = originUrl.hostname === "obracontrol-pearl.vercel.app";
+      const isProjectPreview = originUrl.hostname.startsWith("obracontrol-") &&
+        originUrl.hostname.endsWith(".vercel.app");
+      if (isProduction || isProjectPreview) appUrl = originUrl.origin;
+    } catch {
+      // Origen ausente o no reconocido: volver siempre al dominio productivo.
+    }
     const webhookUrl = `${supabaseUrl}/functions/v1/mercadopago-webhook`;
     const cycleLabel = billingCycle === "annual" ? "anual (12 meses)" : "mensual";
     const preferenceBody = {
