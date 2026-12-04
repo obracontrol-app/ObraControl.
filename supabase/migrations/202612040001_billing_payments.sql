@@ -11,7 +11,7 @@ create table if not exists public.billing_payments (
   provider_payment_id text unique,
   external_reference text unique,
   status text not null default 'pending'
-    check (status in ('pending','approved','rejected','cancelled','refunded','failed')),
+    check (status in ('pending','approved','rejected','cancelled','refunded','partially_refunded','failed')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   paid_at timestamptz
