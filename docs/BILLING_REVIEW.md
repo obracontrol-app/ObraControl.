@@ -1,0 +1,55 @@
+# Revisión técnica de cobros — ObraControl 1.7
+
+Fecha: 4 de diciembre de 2026  
+Rama revisada: `version-1.7-desarrollo`  
+Alcance: revisión estática del código y contraste con la documentación vigente de Mercado Pago. No se ejecutaron pagos ni pruebas end-to-end.
+
+## Resultado
+
+La estructura general del flujo coincide con el modelo actual de Checkout Pro Orders:
+
+- Crear la order con `POST /v1/orders`.
+- Usar `type: online`, `processing_mode: manual` y `capture_mode: automatic_async`.
+- Redirigir al comprador mediante `checkout_url`.
+- Recibir el tópico `order`, validar `x-signature` y consultar la order desde el backend antes de acreditar.
+- Usar `external_reference` para asociar la order al cobro interno.
+- Acreditar mediante la RPC transaccional e idempotente.
+
+Referencias oficiales:
+- Modelo de integración y modos de procesamiento: https://www.mercadopago.com.ar/developers/es/docs/checkout-api-orders/integration-model
+- Crear order de Checkout Pro: https://www.mercadopago.com.ar/developers/es/reference/online-payments/checkout-pro/create-order/post
+- Notificaciones y firma: https://www.mercadopago.com.ar/developers/es/docs/checkout-pro-orders/notifications
+- Estados y reembolsos: https://www.mercadopago.com.ar/developers/es/docs/checkout-pro-orders/payment-management/status/order-status
+
+## Controles presentes en el código
+
+- El inicio de checkout exige una sesión válida.
+- El backend obtiene precio y plan desde `public.plans`; no confía en el importe enviado por el navegador.
+- Empresa está bloqueado también en el servidor.
+- La clave de Mercado Pago y la service-role key solo se leen desde secretos del backend.
+- El webhook valida HMAC antes de consultar la order.
+- La acreditación comprueba moneda e importe, bloquea el cobro y evita reutilizar el mismo ID de transacción.
+- La función SQL limita su ejecución a `service_role`.
+- El modo de simulación de Preview no llama a Mercado Pago ni escribe pagos simulados en Supabase.
+
+## Pendientes antes de desplegar
+
+1. **Prueba real en Sandbox:** crear una order desde Preview y comprobar que Mercado Pago devuelve `checkout_url`.
+2. **Webhook:** simular el tópico `order` desde el panel de Mercado Pago y confirmar firma válida, lectura de la order y respuesta HTTP exitosa.
+3. **Idempotencia:** reenviar la misma notificación y verificar que el período no se extienda dos veces.
+4. **Estados:** probar aprobado, pendiente/en proceso, rechazado, cancelado, reembolso total y parcial.
+5. **Entorno:** comprobar que `live_mode` de la notificación y el entorno de credenciales coincidan; agregar una validación explícita en el webhook antes de producción.
+6. **Suscripción existente:** definir y probar qué ocurre cuando una persona compra durante su período de prueba o cuando tiene una suscripción legacy.
+7. **Seguridad Supabase:** revisar los avisos del asesor, especialmente la función `rls_auto_enable()`, antes de aplicar cualquier migración.
+8. **Datos:** confirmar que el registro de pago y la suscripción se actualizan juntos y que no se alteran cuentas legacy durante pruebas.
+9. **Operación:** definir procedimiento de soporte para reembolsos y contracargos; el código actual marca reembolsos para revisión administrativa, pero no automatiza la baja del acceso.
+
+## Estado de despliegue
+
+- No se aplicó la migración `202612040001_billing_payments.sql`.
+- No se desplegaron Edge Functions.
+- No se configuró el webhook.
+- No se procesaron pagos.
+- No se modificó `main`, producción ni los datos reales.
+
+**Conclusión:** la integración está bien encaminada a nivel de estructura, pero todavía no está certificada para producción. Mantener el PR en borrador hasta completar las pruebas de Sandbox y los controles pendientes.
