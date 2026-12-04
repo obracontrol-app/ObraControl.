@@ -99,11 +99,12 @@ Deno.serve(async (req) => {
 
     // Los reembolsos totales o parciales se registran y requieren revisión administrativa.
     if (orderStatus === "refunded" || orderDetail === "partially_refunded") {
+      const refundStatus = orderStatus === "refunded" ? "refunded" : "partially_refunded";
       const { error: refundError } = await admin.from("billing_payments")
         .update({
           provider_order_id: dataId,
           provider_payment_id: transactionId,
-          status: "refunded",
+          status: refundStatus,
           updated_at: new Date().toISOString(),
         })
         .eq("id", billing.id);
