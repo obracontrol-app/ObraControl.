@@ -39,6 +39,13 @@ En la aplicación de Mercado Pago:
 
 El webhook verifica la firma, consulta el pago directamente en Mercado Pago, valida moneda e importe y solo entonces acredita la suscripción. La acreditación es transaccional e idempotente.
 
+## Estado de configuración al 4 de diciembre de 2026
+
+- Esta guía describe el despliegue pendiente: las funciones todavía no están desplegadas en Supabase y la migración de cobros no fue aplicada.
+- La Preview de Vercel se construye desde `version-1.7-desarrollo`; no se necesitan secretos de Mercado Pago en Vercel.
+- Las credenciales de Mercado Pago y las claves administrativas de Supabase deben permanecer exclusivamente en los secretos del backend.
+- El proyecto usa actualmente las variables heredadas `SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY` en las funciones. Supabase anunció que las claves heredadas siguen funcionando hasta el final de 2026; antes de un lanzamiento posterior hay que migrar el backend a las nuevas claves publishable/secret y adaptar la autenticación de las Edge Functions. No desactivar las claves heredadas mientras haya código que dependa de ellas.
+
 ## 5. Vercel Preview y pruebas
 
 Desplegar esta rama como Preview, no producción. Verificar:
