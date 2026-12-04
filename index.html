@@ -538,7 +538,7 @@ message('No se pudo guardar la configuración. Probá con un logo más pequeño.
 const PLAN_CATALOG = [
   {code:'inicial',name:'Inicial',monthly:13000,annual:130000,description:'Para profesionales que empiezan',features:['20 clientes','30 materiales','10 presupuestos por mes']},
   {code:'profesional',name:'Profesional',monthly:19900,annual:199000,description:'Para trabajar sin límites',features:['Clientes y materiales ilimitados','Presupuestos ilimitados','Control de pagos y PDF personalizado']},
-  {code:'empresa',name:'Empresa',monthly:59900,annual:599000,description:'Para equipos de trabajo',features:['Plan para equipos','Hasta 5 usuarios previstos','Funciones empresariales en desarrollo']}
+  {code:'empresa',name:'Empresa',monthly:59900,annual:599000,description:'Próximamente',features:['Funciones para equipos en desarrollo','Todavía no disponible para contratar']}
 ];
 
 function subscriptionIsValid(sub){
@@ -630,7 +630,7 @@ function renderPlanCards(){
       '<p class="text-xs text-slate-500 mt-1">'+plan.description+'</p>'+
       '<p class="text-2xl font-bold text-blue-900 mt-3">'+price+'</p><p class="text-xs text-slate-500">'+period+'</p>'+
       '<ul class="text-sm mt-3 space-y-1">'+plan.features.map(f=>'<li>• '+f+'</li>').join('')+'</ul>'+
-      '<button type="button" class="primary w-full mt-4" data-checkout="'+esc(dbPlan.code)+'" '+(selected?'disabled':'')+'>'+(selected?'Plan actual':'Elegir '+esc(dbPlan.name||plan.name))+'</button>'+
+      '<button type="button" class="primary w-full mt-4" data-checkout="'+esc(dbPlan.code)+'" '+((selected||dbPlan.code==='empresa')?'disabled':'')+'>'+(selected?'Plan actual':dbPlan.code==='empresa'?'Próximamente':'Elegir '+esc(dbPlan.name||plan.name))+'</button>'+
     '</div>';
   }).join('');
 }
