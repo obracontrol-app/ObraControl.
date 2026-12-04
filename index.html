@@ -359,8 +359,8 @@ let availablePlans=[];
 let canWrite=false;
 let billingCycle='monthly';
 let subscriptionLoadError='';
-const BILLING_DEMO_MODE = new URLSearchParams(window.location.search).get('billing_demo') === '1'
-  && /^obracontrol-[a-z0-9-]+-obracontrol-app-2787\.vercel\.app$/.test(window.location.hostname);
+const BILLING_DEMO_MODE = window.location.hostname.startsWith('obracontrol-')
+  && window.location.hostname.endsWith('-obracontrol-app-2787.vercel.app');
 let simulatedBillingPayments=[];
 
 const $=id=>document.getElementById(id);
