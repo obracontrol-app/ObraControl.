@@ -72,6 +72,10 @@ Deno.serve(async (req) => {
 
     const billingId = String(payment.external_reference ?? "");
     if (!billingId) return json({ error: "El pago no tiene referencia interna." }, 400);
+    // Rechazar eventos que no pertenezcan al checkout de esta integración.
+    if (payment.metadata?.billing_id && String(payment.metadata.billing_id) !== billingId) {
+      return json({ error: "La referencia del pago no coincide con sus metadatos." }, 409);
+    }
 
     const admin = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
