@@ -38,8 +38,7 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const planCode = String(body.plan_code ?? "");
     const billingCycle = String(body.billing_cycle ?? "");
-    // Empresa todavía no está disponible: bloquear también en el servidor,
-    // aunque alguien intente invocar la Edge Function sin usar la interfaz.
+    // Empresa todavía no está disponible: bloquear también en el servidor.
     if (!["inicial", "profesional"].includes(planCode) ||
         !["monthly", "annual"].includes(billingCycle)) {
       return json({ error: "Este plan todavía no está disponible o el período de pago es inválido." }, 400);
@@ -84,55 +83,54 @@ Deno.serve(async (req) => {
       const originUrl = new URL(requestOrigin);
       const isProduction = originUrl.protocol === "https:" &&
         originUrl.hostname === "obracontrol-pearl.vercel.app";
-      // Solo aceptar previews emitidas para este proyecto/equipo de Vercel.
       const isProjectPreview = originUrl.protocol === "https:" &&
         /^obracontrol-[a-z0-9-]+-obracontrol-app-2787\.vercel\.app$/.test(originUrl.hostname);
       if (isProduction || isProjectPreview) appUrl = originUrl.origin;
     } catch {
-      // Origen ausente o no reconocido: volver siempre al dominio productivo.
+      // Origen ausente o no reconocido: usar el dominio productivo.
     }
-    const webhookUrl = `${supabaseUrl}/functions/v1/mercadopago-webhook`;
+
     const cycleLabel = billingCycle === "annual" ? "anual (12 meses)" : "mensual";
-    const preferenceBody = {
+    const amountText = amount.toFixed(2);
+    const orderBody = {
+      type: "online",
+      processing_mode: "manual",
+      capture_mode: "automatic",
+      total_amount: amountText,
+      external_reference: billing.id,
+      description: "Suscripción de acceso a la plataforma ObraControl",
+      payer: { email: user.email },
       items: [{
         id: plan.code,
-        title: `ObraControl - Plan ${plan.name} ${cycleLabel}`,
+        title: "ObraControl - Plan " + plan.name + " " + cycleLabel,
         description: "Suscripción de acceso a la plataforma ObraControl",
         quantity: 1,
-        currency_id: "ARS",
-        unit_price: amount,
+        unit_price: amountText,
       }],
-      payer: { email: user.email },
-      external_reference: billing.id,
-      notification_url: webhookUrl,
-      back_urls: {
-        success: `${appUrl}/?payment=success`,
-        failure: `${appUrl}/?payment=failure`,
-        pending: `${appUrl}/?payment=pending`,
-      },
-      auto_return: "approved",
-      statement_descriptor: "OBRACONTROL",
-      metadata: {
-        billing_id: billing.id,
-        user_id: user.id,
-        plan_code: plan.code,
-        billing_cycle: billingCycle,
+      config: {
+        online: {
+          success_url: appUrl + "/?payment=success",
+          failure_url: appUrl + "/?payment=failure",
+          pending_url: appUrl + "/?payment=pending",
+          auto_return: "approved",
+        },
       },
     };
 
-    const mpResponse = await fetch("https://api.mercadopago.com/checkout/preferences", {
+    const mpResponse = await fetch("https://api.mercadopago.com/v1/orders", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${mpAccessToken}`,
+        Authorization: "Bearer " + mpAccessToken,
         "Content-Type": "application/json",
+        Accept: "application/json",
         "X-Idempotency-Key": billing.id,
       },
-      body: JSON.stringify(preferenceBody),
+      body: JSON.stringify(orderBody),
     });
     const mpData = await mpResponse.json();
 
-    if (!mpResponse.ok || !mpData.init_point) {
-      console.error("Mercado Pago rechazó la preferencia:", mpData);
+    if (!mpResponse.ok || !mpData.checkout_url || !mpData.id) {
+      console.error("Mercado Pago rechazó la order:", mpData);
       await admin.from("billing_payments")
         .update({ status: "failed", updated_at: new Date().toISOString() })
         .eq("id", billing.id);
@@ -141,20 +139,20 @@ Deno.serve(async (req) => {
 
     const { error: updateError } = await admin.from("billing_payments")
       .update({
-        provider_preference_id: String(mpData.id),
+        provider_order_id: String(mpData.id),
         external_reference: billing.id,
         updated_at: new Date().toISOString(),
       })
       .eq("id", billing.id);
 
     if (updateError) {
-      console.error("No se pudo guardar la preferencia:", updateError);
+      console.error("No se pudo guardar la order:", updateError);
       return json({ error: "El pago se creó, pero no pudimos guardar su referencia. Contactá soporte." }, 500);
     }
 
-    return json({ checkout_url: mpData.init_point });
+    return json({ checkout_url: mpData.checkout_url });
   } catch (error) {
-    console.error("Error create-checkout-preference:", error);
+    console.error("Error create-checkout-preference (Orders API):", error);
     return json({ error: "Ocurrió un error al preparar el pago." }, 500);
   }
 });
