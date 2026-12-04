@@ -683,7 +683,7 @@ async function loadSubscription(){
     subscriptionLoadError='';
     currentSubscription=null;
     currentPlan=null;
-    renderPlanCards();
+    await loadPlanCatalog();
     refreshSubscriptionUI();
     await loadBillingHistory();
     return;
