@@ -58,22 +58,27 @@ Deno.serve(async (req) => {
     const amount = Number(billingCycle === "annual" ? plan.annual_price_ars : plan.monthly_price_ars);
     if (!Number.isFinite(amount) || amount <= 0) return json({ error: "El precio del plan no es válido." }, 500);
 
-    const { data: billing, error: billingError } = await admin
-      .from("billing_payments")
-      .insert({
-        user_id: user.id,
-        plan_id: plan.id,
-        billing_cycle: billingCycle,
-        amount_ars: amount,
-        provider: "mercadopago",
-        status: "pending",
-      })
-      .select("id")
-      .single();
-
-    if (billingError || !billing) {
-      console.error("No se pudo crear el registro de cobro:", billingError);
-      return json({ error: "No pudimos iniciar el pago. Intentá nuevamente." }, 500);
+    // Reserva transaccional: serializa solicitudes concurrentes del mismo usuario.
+    const { data: reservation, error: reservationError } = await admin.rpc("reserve_obracontrol_payment", {
+      p_user_id: user.id,
+      p_plan_id: plan.id,
+      p_billing_cycle: billingCycle,
+      p_amount: amount,
+    });
+    if (reservationError || !reservation) {
+      console.error("No se pudo reservar el cobro:", reservationError);
+      return json({ error: "No pudimos reservar el pago. Intentá nuevamente." }, 500);
+    }
+    if (reservation.conflict) {
+      return json({
+        error: "Ya tenés otro pago pendiente. Finalizalo antes de iniciar una compra diferente.",
+        pending_plan: reservation.pending_plan_code,
+        pending_cycle: reservation.pending_billing_cycle,
+      }, 409);
+    }
+    const billing = { id: String(reservation.billing_id) };
+    if (reservation.checkout_url) {
+      return json({ checkout_url: String(reservation.checkout_url), reused: true });
     }
 
     const productionUrl = "https://obracontrol-pearl.vercel.app";
@@ -141,9 +146,11 @@ Deno.serve(async (req) => {
       .update({
         provider_order_id: String(mpData.id),
         external_reference: billing.id,
+        checkout_url: String(mpData.checkout_url),
         updated_at: new Date().toISOString(),
       })
-      .eq("id", billing.id);
+      .eq("id", billing.id)
+      .eq("status", "pending");
 
     if (updateError) {
       console.error("No se pudo guardar la order:", updateError);
