@@ -22,6 +22,7 @@ create index if not exists billing_payments_user_created_idx
   on public.billing_payments(user_id, created_at desc);
 
 -- Solo puede existir un checkout de Mercado Pago pendiente por usuario.
+-- Reutilizar el mismo UUID permite que los reintentos usen la misma X-Idempotency-Key.
 -- El advisory lock serializa solicitudes concurrentes antes de consultar/insertar.
 create unique index if not exists billing_payments_one_pending_per_user_idx
   on public.billing_payments(user_id)
