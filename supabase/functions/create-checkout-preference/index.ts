@@ -101,7 +101,7 @@ Deno.serve(async (req) => {
       description: "Suscripción de acceso a la plataforma ObraControl",
       payer: { email: user.email },
       items: [{
-        id: plan.code,
+        external_code: plan.code,
         title: "ObraControl - Plan " + plan.name + " " + cycleLabel,
         description: "Suscripción de acceso a la plataforma ObraControl",
         quantity: 1,
