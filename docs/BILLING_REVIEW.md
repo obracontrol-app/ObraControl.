@@ -53,3 +53,34 @@ Referencias oficiales:
 - No se modificó `main`, producción ni los datos reales.
 
 **Conclusión:** la integración está bien encaminada a nivel de estructura, pero todavía no está certificada para producción. Mantener el PR en borrador hasta completar las pruebas de Sandbox y los controles pendientes.
+
+
+## Segunda pasada — riesgos operativos detectados
+
+La documentación oficial consultada confirma que Checkout Pro Orders envía el evento con `type: "order"`, `data.id`, `live_mode` y `action`; el parámetro `data.id` también llega en la URL. El webhook actual acepta esa forma y valida la firma antes de consultar la order. La documentación muestra además que un reembolso parcial mantiene `status: processed` y usa `status_detail: partially_refunded`, caso que el código contempla.
+
+Referencias específicas:
+- Ejemplo de payload, query params y firma: https://www.mercadopago.com.ar/developers/es/docs/checkout-pro-orders/notifications
+- Estados y reembolsos: https://www.mercadopago.com.ar/developers/es/docs/checkout-pro-orders/payment-management/status/order-status
+
+### Riesgo a resolver antes de Sandbox
+
+**Compras pendientes simultáneas:** cada llamada al endpoint crea un nuevo registro `billing_payments` y usa su UUID como nueva clave de idempotencia. Si el usuario toca dos veces el botón, reintenta tras un timeout o abre dos pestañas, pueden generarse dos orders diferentes para el mismo usuario y plan. Si ambas se pagan, la RPC puede aplicar dos períodos consecutivos. La idempotencia actual protege el reenvío de una misma order, pero no evita dos compras distintas iniciadas por error.
+
+Tratamiento recomendado:
+- Definir una política explícita para cobros pendientes por usuario.
+- Evitar crear una segunda order mientras exista una pendiente vigente para el mismo usuario/plan/período, o reutilizar la order pendiente.
+- Aplicar el control de concurrencia en backend/base de datos, no solo deshabilitando el botón del navegador.
+- Definir cómo cancelar o expirar una order anterior y cómo conciliar una notificación tardía.
+
+### Controles adicionales recomendados
+
+- Validar explícitamente `live_mode` contra un secreto de entorno configurado (`test`/ `production`) antes de acreditar; no depender únicamente de que la firma sea válida.
+- Validar que la order consultada corresponda al vendedor/aplicación esperados cuando la respuesta de Mercado Pago exponga esos identificadores.
+- Si el usuario ya tiene una suscripción activa o trial, mostrar claramente si la nueva compra renueva desde el vencimiento actual o reemplaza el plan; conservar una política consistente y probada.
+- Agregar una pantalla/operación administrativa de conciliación para pagos cobrados cuyo webhook no haya podido completar la activación.
+- Registrar el identificador de notificación/evento y resultado de procesamiento para facilitar auditoría, sin guardar secretos ni datos sensibles innecesarios.
+
+### Decisión
+
+No desplegar todavía las funciones ni aplicar la migración. Resolver primero el control de orders pendientes y el control de entorno; luego realizar pruebas de Sandbox con una cuenta compradora de prueba y una order real de prueba. La interfaz de simulación local no sustituye esas pruebas.
