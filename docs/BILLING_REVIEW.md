@@ -106,3 +106,19 @@ En la rama `version-1.7-desarrollo` se agregaron cambios de código (todavía no
 - Definir un proceso administrativo para resolver órdenes pendientes abandonadas o sin enlace recuperable. No se debe expirar automáticamente una orden sin consultar primero su estado al proveedor.
 
 Estas modificaciones son código preparado para revisión. La migración no fue aplicada, las funciones no fueron desplegadas y no hubo llamadas a Mercado Pago ni cambios en producción.
+
+
+## Validación técnica — 4 de diciembre de 2026
+
+- La Preview de Vercel para `version-1.7-desarrollo` terminó en estado `READY`: https://obracontrol-6f34gcm6d-obracontrol-app-2787.vercel.app
+- La rama está 51 commits por delante de `main`; no hay commits por delante de main en sentido inverso.
+- La base Supabase consultada no contiene la tabla `billing_payments` ni las RPC de esta migración; `list_migrations` no muestra migraciones aplicadas. Esto confirma que el código nuevo aún no modificó la base.
+- Se detectó y corrigió en desarrollo un orden inconsistente de bloqueos entre `reserve_obracontrol_payment` y `apply_obracontrol_payment`: ambas funciones ahora adquieren primero el advisory lock del usuario (mismo namespace) y luego bloquean la fila del cobro. Esto reduce el riesgo de deadlock entre checkout y webhook.
+
+### Resultado de la validación
+
+La Preview compila y está disponible. La migración y funciones pasaron revisión estática de estructura y delimitadores; la base de datos permanece sin cambios. Todavía no es una validación funcional completa: no se pudo probar el checkout real de Sandbox ni el webhook porque la migración y las Edge Functions no están desplegadas. Tampoco se ejecutaron pruebas de concurrencia contra PostgreSQL.
+
+### Siguiente paso seguro
+
+Preparar una base de pruebas aislada (proyecto Supabase de prueba) y desplegar allí únicamente la migración y funciones de Sandbox. Si no hay un proyecto aislado disponible, no aplicar DDL ni desplegar funciones en el proyecto que contiene los datos actuales. Antes de Sandbox, completar la revisión de la firma del webhook y las respuestas de error/timeout de Orders API.
