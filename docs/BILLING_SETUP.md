@@ -7,7 +7,7 @@ Esta rama prepara la interfaz de suscripciones, el registro de cobros, el inicio
 En un entorno de desarrollo/branch de Supabase, revisar y aplicar el contenido de:
 supabase/migrations/202612040001_billing_payments.sql
 
-La migración crea public.billing_payments, permite a cada usuario leer solamente sus propios pagos y reserva las escrituras al backend. También agrega public.apply_obracontrol_payment, que acredita el cobro y actualiza la suscripción en una sola transacción. La tabla guarda el identificador de la order y el de la transacción de pago de Mercado Pago.
+La migración crea public.billing_payments, permite a cada usuario leer solamente sus propios pagos y reserva las escrituras al backend. También agrega public.reserve_obracontrol_payment, que serializa por usuario la creación de checkout y reutiliza una order pendiente del mismo plan/período, y public.apply_obracontrol_payment, que acredita el cobro y actualiza la suscripción en una sola transacción. La tabla guarda el identificador de la order, el enlace de checkout y el identificador de la transacción de pago de Mercado Pago.
 
 No aplicar esta migración en producción hasta contar con respaldo y autorización explícita.
 
@@ -17,6 +17,7 @@ Configurar en Edge Function Secrets (nunca en el HTML, GitHub ni variables públ
 
 - MERCADOPAGO_ACCESS_TOKEN: Access Token de la aplicación de Mercado Pago; usar primero el de prueba.
 - MERCADOPAGO_WEBHOOK_SECRET: firma secreta de Webhooks de la misma aplicación y ambiente.
+- MERCADOPAGO_EXPECT_LIVE_MODE: `false` para Sandbox/prueba; `true` únicamente al configurar producción.
 - SUPABASE_SERVICE_ROLE_KEY: clave administrativa del proyecto Supabase.
 
 SUPABASE_URL y SUPABASE_ANON_KEY son variables provistas por Supabase al entorno de Edge Functions. No publicar la service role key.
@@ -28,7 +29,7 @@ Desplegar en un entorno Supabase de prueba, después de aplicar la migración:
     supabase functions deploy create-checkout-preference
     supabase functions deploy mercadopago-webhook --no-verify-jwt
 
-El nombre create-checkout-preference se conserva por compatibilidad con el frontend actual, pero su implementación ahora crea una order con la API de Checkout Pro Orders y devuelve checkout_url. El webhook valida la firma, consulta GET /v1/orders/{id}, valida moneda e importe y solo acredita orders procesadas con transacción válida.
+El nombre create-checkout-preference se conserva por compatibilidad con el frontend actual, pero su implementación ahora crea una order con la API de Checkout Pro Orders y devuelve checkout_url. El webhook valida la firma, consulta GET /v1/orders/{id}, comprueba que `live_mode` coincida con `MERCADOPAGO_EXPECT_LIVE_MODE`, valida moneda e importe y solo acredita orders procesadas con transacción válida. El inicio de checkout reserva el pago bajo bloqueo por usuario y reutiliza la misma order pendiente para evitar dobles órdenes por clics repetidos.
 
 ## 4. Configurar Mercado Pago en modo Prueba
 
@@ -50,16 +51,20 @@ Desplegar esta rama como Preview, nunca producción. Verificar:
 1. Inicio de sesión con cuenta de prueba y visualización del plan.
 2. Precios leídos de public.plans.
 3. Inicio de checkout de cada plan y período; la función debe devolver checkout_url de Orders.
-4. Pago de prueba aprobado y webhook Order: comprobar que se active el período.
-5. Reenvío del mismo webhook: comprobar que no extienda dos veces la suscripción.
-6. Pago rechazado, cancelado o pendiente: no activar la suscripción.
-7. Reembolso total/parcial: registrar y requerir revisión administrativa.
-8. Cuenta vencida: consultar datos y descargar PDF, pero no crear/editar/eliminar.
-9. Confirmar que main, la versión 1.6 y los datos preexistentes no hayan cambiado.
+4. Hacer dos solicitudes simultáneas del mismo plan: deben reutilizar un único registro y una única order.
+5. Intentar otro plan mientras existe un pago pendiente: debe devolver conflicto y no crear otra order.
+6. Confirmar que el webhook rechace una order cuyo `live_mode` no coincida con el secreto configurado.
+7. Pago de prueba aprobado y webhook Order: comprobar que se active el período.
+8. Reenvío del mismo webhook: comprobar que no extienda dos veces la suscripción.
+9. Pago rechazado, cancelado o pendiente: no activar la suscripción.
+10. Reembolso total/parcial: registrar y requerir revisión administrativa.
+11. Cuenta vencida: consultar datos y descargar PDF, pero no crear/editar/eliminar.
+12. Confirmar que main, la versión 1.6 y los datos preexistentes no hayan cambiado.
 
 ## Estado de configuración al 4 de diciembre de 2026
 
 - La migración todavía no fue aplicada y las Edge Functions todavía no fueron desplegadas.
+- La reserva de checkout evita más de una order pendiente por usuario; el webhook exige coincidencia explícita del ambiente mediante `MERCADOPAGO_EXPECT_LIVE_MODE`.
 - La integración de Checkout Pro está siendo adaptada a Orders API, que Mercado Pago recomienda para integraciones nuevas.
 - La Preview de Vercel se construye desde version-1.7-desarrollo; no se necesitan secretos de Mercado Pago en Vercel.
 - Las credenciales de Mercado Pago y las claves administrativas de Supabase deben permanecer exclusivamente en los secretos del backend.
