@@ -351,6 +351,7 @@ let materials=[];
 let payments=[];
 let currentSubscription=null;
 let currentPlan=null;
+let availablePlans=[];
 let canWrite=false;
 let billingCycle='monthly';
 let subscriptionLoadError='';
@@ -613,22 +614,43 @@ function renderSubscriptionUsage(){
   }).join('');
 }
 function renderPlanCards(){
-  $('subscriptionPlans').innerHTML=PLAN_CATALOG.map(plan=>{
+  const plans=availablePlans.length?availablePlans:PLAN_CATALOG;
+  $('subscriptionPlans').innerHTML=plans.map(dbPlan=>{
+    const plan=PLAN_CATALOG.find(p=>p.code===dbPlan.code)||{
+      code:dbPlan.code,name:dbPlan.name,description:'Plan ObraControl',features:['Acceso a las funciones incluidas en este plan']
+    };
+    const monthly=Number(dbPlan.monthly_price_ars??plan.monthly);
+    const annual=Number(dbPlan.annual_price_ars??plan.annual);
+    const price=money(billingCycle==='annual'?annual:monthly);
     const selected=currentPlan?.code===plan.code&&subscriptionIsValid(currentSubscription);
-    const price=formatPlanPrice(plan,billingCycle);
     const period=billingCycle==='annual'?'por año':'por mes';
     return '<div class="item flex flex-col">'+
-      '<div class="flex justify-between gap-2 items-center"><h4 class="font-bold text-lg">'+plan.name+'</h4>'+(selected?'<span class="status paid">Tu plan</span>':'')+'</div>'+
+      '<div class="flex justify-between gap-2 items-center"><h4 class="font-bold text-lg">'+esc(dbPlan.name||plan.name)+'</h4>'+(selected?'<span class="status paid">Tu plan</span>':'')+'</div>'+
       '<p class="text-xs text-slate-500 mt-1">'+plan.description+'</p>'+
       '<p class="text-2xl font-bold text-blue-900 mt-3">'+price+'</p><p class="text-xs text-slate-500">'+period+'</p>'+
       '<ul class="text-sm mt-3 space-y-1">'+plan.features.map(f=>'<li>• '+f+'</li>').join('')+'</ul>'+
-      '<button type="button" class="primary w-full mt-4" data-checkout="'+plan.code+'" '+(selected?'disabled':'')+'>'+(selected?'Plan actual':'Elegir '+plan.name)+'</button>'+
+      '<button type="button" class="primary w-full mt-4" data-checkout="'+esc(dbPlan.code)+'" '+(selected?'disabled':'')+'>'+(selected?'Plan actual':'Elegir '+esc(dbPlan.name||plan.name))+'</button>'+
     '</div>';
   }).join('');
+}
+async function loadPlanCatalog(){
+  const {data,error}=await supabase.from('plans')
+    .select('id,code,name,monthly_price_ars,annual_price_ars,limits')
+    .eq('is_active',true).order('monthly_price_ars',{ascending:true});
+  if(error){
+    console.error('No se pudieron cargar los planes:',error);
+    $('billingMessage').textContent='No pudimos cargar los precios vigentes. Probá actualizar la página.';
+    availablePlans=[];
+    return false;
+  }
+  availablePlans=data||[];
+  renderPlanCards();
+  return true;
 }
 async function loadSubscription(){
   if(!currentUser)return;
   subscriptionLoadError='';
+  await loadPlanCatalog();
   const {data,error}=await supabase.from('subscriptions')
     .select('*, plan:plans(id,code,name,monthly_price_ars,annual_price_ars,limits)')
     .eq('user_id',currentUser.id).maybeSingle();
