@@ -198,4 +198,3 @@ revoke all on function public.apply_obracontrol_payment(uuid,text,numeric,text) 
 grant execute on function public.apply_obracontrol_payment(uuid,text,numeric,text) to service_role;
 
 comment on table public.billing_payments is
-  'Registro interno de cobros de planes ObraControl. Las escrituras se realizan exclusivamente desde Edge Functions con service_role.';
