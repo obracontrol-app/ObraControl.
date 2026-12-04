@@ -38,9 +38,11 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const planCode = String(body.plan_code ?? "");
     const billingCycle = String(body.billing_cycle ?? "");
-    if (!["inicial", "profesional", "empresa"].includes(planCode) ||
+    // Empresa todavía no está disponible: bloquear también en el servidor,
+    // aunque alguien intente invocar la Edge Function sin usar la interfaz.
+    if (!["inicial", "profesional"].includes(planCode) ||
         !["monthly", "annual"].includes(billingCycle)) {
-      return json({ error: "Plan o período de pago inválido." }, 400);
+      return json({ error: "Este plan todavía no está disponible o el período de pago es inválido." }, 400);
     }
 
     const admin = createClient(supabaseUrl, serviceRoleKey, {
@@ -80,9 +82,11 @@ Deno.serve(async (req) => {
     let appUrl = productionUrl;
     try {
       const originUrl = new URL(requestOrigin);
-      const isProduction = originUrl.hostname === "obracontrol-pearl.vercel.app";
-      const isProjectPreview = originUrl.hostname.startsWith("obracontrol-") &&
-        originUrl.hostname.endsWith(".vercel.app");
+      const isProduction = originUrl.protocol === "https:" &&
+        originUrl.hostname === "obracontrol-pearl.vercel.app";
+      // Solo aceptar previews emitidas para este proyecto/equipo de Vercel.
+      const isProjectPreview = originUrl.protocol === "https:" &&
+        /^obracontrol-[a-z0-9-]+-obracontrol-app-2787\.vercel\.app$/.test(originUrl.hostname);
       if (isProduction || isProjectPreview) appUrl = originUrl.origin;
     } catch {
       // Origen ausente o no reconocido: volver siempre al dominio productivo.
@@ -121,7 +125,7 @@ Deno.serve(async (req) => {
       headers: {
         Authorization: `Bearer ${mpAccessToken}`,
         "Content-Type": "application/json",
-        "X-Idempotency-Key": crypto.randomUUID(),
+        "X-Idempotency-Key": billing.id,
       },
       body: JSON.stringify(preferenceBody),
     });
