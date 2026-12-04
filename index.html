@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ObraControl 1.6</title>
+<title>ObraControl 1.7</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
@@ -61,7 +61,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 <header class="card mb-4">
 <div class="flex flex-wrap justify-between items-center gap-3">
 <div>
-<h1 class="text-2xl font-bold text-blue-900">ObraControl</h1>
+<h1 class="text-2xl font-bold text-blue-900">ObraControl 1.7</h1>
 <p class="text-sm text-slate-500">Control de obras y presupuestos</p>
 </div>
 <div>
@@ -73,6 +73,42 @@ button:disabled{opacity:.5;cursor:not-allowed}
 </div>
 </div>
 </header>
+
+<!-- SUSCRIPCION Y PLAN -->
+<section id="subscriptionPanel" class="card mb-4 border border-blue-200">
+  <div class="flex flex-wrap justify-between items-start gap-3">
+    <div>
+      <p class="text-xs uppercase tracking-wide text-slate-500 font-bold">Tu cuenta ObraControl</p>
+      <h2 id="subscriptionTitle" class="text-xl font-bold text-blue-900 mt-1">Consultando tu suscripción...</h2>
+      <p id="subscriptionStatus" class="text-sm text-slate-600 mt-1">Estamos verificando el estado de tu plan.</p>
+    </div>
+    <span id="subscriptionBadge" class="status noamount">Verificando</span>
+  </div>
+  <div id="subscriptionUsage" class="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-4"></div>
+  <p id="readOnlyNotice" class="hidden rounded-lg bg-amber-50 border border-amber-200 text-amber-900 p-3 text-sm mt-4">
+    Tu período de acceso terminó. Estás en <strong>modo consulta</strong>: podés revisar tus datos y descargar presupuestos PDF, pero para crear, editar o eliminar registros necesitás activar un plan.
+  </p>
+  <div class="mt-4 border-t pt-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h3 class="font-bold">Planes y renovación</h3>
+        <p class="text-xs text-slate-500">Pagá de forma segura con Mercado Pago. El acceso se activa al confirmarse el pago.</p>
+      </div>
+      <div class="flex gap-2">
+        <button id="monthlyBillingBtn" type="button" class="primary text-xs">Mensual</button>
+        <button id="annualBillingBtn" type="button" class="secondary text-xs">Anual · 2 meses bonificados</button>
+      </div>
+    </div>
+    <div id="subscriptionPlans" class="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3">
+      <div class="item text-sm">Cargando planes...</div>
+    </div>
+    <p id="billingMessage" class="text-sm mt-3" aria-live="polite"></p>
+  </div>
+  <div class="mt-4 border-t pt-3">
+    <h3 class="font-bold text-sm">Mis pagos</h3>
+    <div id="billingHistory" class="text-sm text-slate-500 mt-2">Todavía no hay pagos registrados.</div>
+  </div>
+</section>
 
 <!-- CONFIGURACION DEL NEGOCIO -->
 <section id="businessSettings" class="card mb-4 hidden">
@@ -160,7 +196,7 @@ La configuración y el logo se guardan en este navegador. Si cambiás de disposi
 <h2 class="text-xl font-bold">Nuevo presupuesto</h2>
 <p class="text-sm text-slate-500 mt-1">Cargá un trabajo y calculá su importe.</p>
 
-<form id="budgetForm">
+<form id="budgetForm" data-write-form>
 <label>Descripción del trabajo</label>
 <input id="budgetDescription" required placeholder="Ej. Pintura de interior">
 
@@ -200,7 +236,7 @@ La configuración y el logo se guardan en este navegador. Si cambiás de disposi
 <section id="tab-clients" class="tab hidden">
 <div class="card mb-4">
 <h2 class="text-xl font-bold">Nuevo cliente</h2>
-<form id="clientForm">
+<form id="clientForm" data-write-form>
 <label>Nombre del cliente</label>
 <input id="clientName" required placeholder="Nombre y apellido">
 
@@ -230,7 +266,7 @@ La configuración y el logo se guardan en este navegador. Si cambiás de disposi
 <section id="tab-materials" class="tab hidden">
 <div class="card mb-4">
 <h2 class="text-xl font-bold">Agregar material</h2>
-<form id="materialForm">
+<form id="materialForm" data-write-form>
 <label>Nombre del material</label>
 <input id="materialName" required placeholder="Ej. Pintura látex">
 
@@ -269,7 +305,7 @@ La configuración y el logo se guardan en este navegador. Si cambiás de disposi
 <section id="tab-payments" class="tab hidden">
 <div class="card mb-4">
 <h2 class="text-xl font-bold">Registrar pago</h2>
-<form id="paymentForm">
+<form id="paymentForm" data-write-form>
 <label>Importe del pago ($)</label>
 <input id="paymentAmount" type="number" min="0.01" step="0.01" required placeholder="Importe">
 
@@ -313,6 +349,11 @@ let clients=[];
 let budgets=[];
 let materials=[];
 let payments=[];
+let currentSubscription=null;
+let currentPlan=null;
+let canWrite=false;
+let billingCycle='monthly';
+let subscriptionLoadError='';
 
 const $=id=>document.getElementById(id);
 
@@ -492,14 +533,175 @@ message('No se pudo guardar la configuración. Probá con un logo más pequeño.
 }
 });
 
+// SUSCRIPCIONES Y MONETIZACION
+const PLAN_CATALOG = [
+  {code:'inicial',name:'Inicial',monthly:13000,annual:130000,description:'Para profesionales que empiezan',features:['20 clientes','30 materiales','10 presupuestos por mes']},
+  {code:'profesional',name:'Profesional',monthly:19900,annual:199000,description:'Para trabajar sin límites',features:['Clientes y materiales ilimitados','Presupuestos ilimitados','Control de pagos y PDF personalizado']},
+  {code:'empresa',name:'Empresa',monthly:59900,annual:599000,description:'Para equipos de trabajo',features:['Plan para equipos','Hasta 5 usuarios previstos','Funciones empresariales en desarrollo']}
+];
+
+function subscriptionIsValid(sub){
+  if(!sub)return false;
+  const now=Date.now();
+  if(sub.status==='legacy')return !sub.legacy_until||new Date(sub.legacy_until).getTime()>now;
+  if(sub.status==='trialing')return !!sub.trial_ends_at&&new Date(sub.trial_ends_at).getTime()>now;
+  if(sub.status==='active')return !!sub.current_period_end&&new Date(sub.current_period_end).getTime()>now;
+  return false;
+}
+function dateLabel(value){
+  if(!value)return 'Sin fecha de vencimiento';
+  const d=new Date(value);
+  return Number.isNaN(d.getTime())?'Fecha no disponible':d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric'});
+}
+function currentSubscriptionEnd(sub){
+  if(!sub)return null;
+  if(sub.status==='trialing')return sub.trial_ends_at;
+  if(sub.status==='legacy')return sub.legacy_until;
+  return sub.current_period_end;
+}
+function formatPlanPrice(plan,cycle){
+  return money(cycle==='annual'?plan.annual:plan.monthly);
+}
+function refreshSubscriptionUI(){
+  const valid=subscriptionIsValid(currentSubscription);
+  canWrite=!!valid&&!subscriptionLoadError;
+  const badge=$('subscriptionBadge');
+  if(subscriptionLoadError){
+    $('subscriptionTitle').textContent='No pudimos verificar tu plan';
+    $('subscriptionStatus').textContent='Por seguridad, la cuenta queda temporalmente en modo consulta. Actualizá la página o contactá soporte.';
+    badge.textContent='Verificación pendiente'; badge.className='status pending';
+  }else if(!currentSubscription){
+    $('subscriptionTitle').textContent='Suscripción no encontrada';
+    $('subscriptionStatus').textContent='No pudimos encontrar una suscripción asociada a esta cuenta. No se modificó ningún dato.';
+    badge.textContent='Sin suscripción'; badge.className='status pending';
+  }else{
+    const planName=currentPlan?.name||'Plan contratado';
+    $('subscriptionTitle').textContent=planName;
+    const end=currentSubscriptionEnd(currentSubscription);
+    if(valid){
+      const state=currentSubscription.status==='trialing'?'Prueba gratuita':currentSubscription.status==='legacy'?'Acceso de cuenta existente':'Suscripción activa';
+      $('subscriptionStatus').textContent=state+' · Vence: '+dateLabel(end);
+      badge.textContent=state; badge.className='status paid';
+    }else{
+      $('subscriptionStatus').textContent='Tu acceso está vencido · Vencimiento: '+dateLabel(end);
+      badge.textContent='Modo consulta'; badge.className='status partial';
+    }
+  }
+  $('readOnlyNotice').classList.toggle('hidden',canWrite);
+  document.querySelectorAll('[data-write-form]').forEach(el=>el.classList.toggle('hidden',!canWrite));
+  document.querySelectorAll('[data-write-action]').forEach(el=>el.classList.toggle('hidden',!canWrite));
+  renderSubscriptionUsage();
+}
+function renderSubscriptionUsage(){
+  const host=$('subscriptionUsage');
+  if(!host)return;
+  if(!currentSubscription||subscriptionLoadError){host.innerHTML='';return;}
+  const limits=currentPlan?.limits||{};
+  const monthKey=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Buenos_Aires',year:'numeric',month:'2-digit'}).format(new Date());
+  const usedBudgets=budgets.filter(b=>{
+    if(!b.created_at)return false;
+    return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Buenos_Aires',year:'numeric',month:'2-digit'}).format(new Date(b.created_at))===monthKey;
+  }).length;
+  const items=[
+    {label:'Clientes',used:clients.length,limit:limits.clients},
+    {label:'Materiales',used:materials.length,limit:limits.materials},
+    {label:'Presupuestos este mes',used:usedBudgets,limit:limits.budgets_per_month}
+  ];
+  host.innerHTML=items.map(item=>{
+    const hasLimit=item.limit!==null&&item.limit!==undefined;
+    return '<div class="rounded-lg bg-slate-50 p-3"><p class="text-xs text-slate-500">'+item.label+'</p><p class="font-bold text-lg">'+item.used+' / '+(hasLimit?item.limit:'∞')+'</p></div>';
+  }).join('');
+}
+function renderPlanCards(){
+  $('subscriptionPlans').innerHTML=PLAN_CATALOG.map(plan=>{
+    const selected=currentPlan?.code===plan.code&&subscriptionIsValid(currentSubscription);
+    const price=formatPlanPrice(plan,billingCycle);
+    const period=billingCycle==='annual'?'por año':'por mes';
+    return '<div class="item flex flex-col">'+
+      '<div class="flex justify-between gap-2 items-center"><h4 class="font-bold text-lg">'+plan.name+'</h4>'+(selected?'<span class="status paid">Tu plan</span>':'')+'</div>'+
+      '<p class="text-xs text-slate-500 mt-1">'+plan.description+'</p>'+
+      '<p class="text-2xl font-bold text-blue-900 mt-3">'+price+'</p><p class="text-xs text-slate-500">'+period+'</p>'+
+      '<ul class="text-sm mt-3 space-y-1">'+plan.features.map(f=>'<li>• '+f+'</li>').join('')+'</ul>'+
+      '<button type="button" class="primary w-full mt-4" data-checkout="'+plan.code+'" '+(selected?'disabled':'')+'>'+(selected?'Plan actual':'Elegir '+plan.name)+'</button>'+
+    '</div>';
+  }).join('');
+}
+async function loadSubscription(){
+  if(!currentUser)return;
+  subscriptionLoadError='';
+  const {data,error}=await supabase.from('subscriptions')
+    .select('*, plan:plans(id,code,name,monthly_price_ars,annual_price_ars,limits)')
+    .eq('user_id',currentUser.id).maybeSingle();
+  if(error){
+    console.error('Error consultando suscripción:',error);
+    subscriptionLoadError=error.message;
+    currentSubscription=null;currentPlan=null;
+    refreshSubscriptionUI();renderPlanCards();
+    $('billingMessage').textContent='No pudimos consultar tu suscripción. No se habilitarán modificaciones hasta verificarla.';
+    return;
+  }
+  currentSubscription=data;
+  currentPlan=data?.plan||null;
+  refreshSubscriptionUI();
+  renderPlanCards();
+  await loadBillingHistory();
+}
+async function loadBillingHistory(){
+  if(!currentUser)return;
+  const {data,error}=await supabase.from('billing_payments')
+    .select('id,amount_ars,billing_cycle,status,created_at,paid_at')
+    .eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(10);
+  if(error){
+    console.warn('Historial de pagos no disponible:',error.message);
+    $('billingHistory').textContent='El historial estará disponible cuando se configure el módulo de cobros.';
+    return;
+  }
+  $('billingHistory').innerHTML=data?.length?data.map(p=>
+    '<div class="flex justify-between gap-2 border-b py-2"><span>'+dateLabel(p.paid_at||p.created_at)+' · '+(p.billing_cycle==='annual'?'Anual':'Mensual')+' · '+p.status+'</span><strong>'+money(p.amount_ars)+'</strong></div>'
+  ).join(''):'Todavía no hay pagos registrados.';
+}
+async function startCheckout(planCode){
+  if(!currentUser){$('billingMessage').textContent='Iniciá sesión para contratar un plan.';return;}
+  const button=document.querySelector('[data-checkout="'+planCode+'"]');
+  if(button)button.disabled=true;
+  $('billingMessage').textContent='Conectando con Mercado Pago...';
+  try{
+    const {data,error}=await supabase.functions.invoke('create-checkout-preference',{
+      body:{plan_code:planCode,billing_cycle:billingCycle}
+    });
+    if(error)throw error;
+    if(!data?.checkout_url)throw new Error(data?.error||'No recibimos el enlace de pago.');
+    window.location.assign(data.checkout_url);
+  }catch(error){
+    console.error('Error iniciando checkout:',error);
+    $('billingMessage').textContent=error.message||'No se pudo iniciar el pago. Intentá nuevamente.';
+    if(button)button.disabled=false;
+  }
+}
+$('subscriptionPlans').addEventListener('click',event=>{
+  const button=event.target.closest('[data-checkout]');
+  if(button&&!button.disabled)startCheckout(button.dataset.checkout);
+});
+$('monthlyBillingBtn').addEventListener('click',()=>{
+  billingCycle='monthly';$('monthlyBillingBtn').className='primary text-xs';$('annualBillingBtn').className='secondary text-xs';renderPlanCards();
+});
+$('annualBillingBtn').addEventListener('click',()=>{
+  billingCycle='annual';$('annualBillingBtn').className='primary text-xs';$('monthlyBillingBtn').className='secondary text-xs';renderPlanCards();
+});
+
 // APLICACION
 function showApp(user){
 currentUser=user;
+canWrite=false;
+currentSubscription=null;
+currentPlan=null;
 $('auth').classList.add('hidden');
 $('app').classList.remove('hidden');
 $('userEmail').textContent=user.email||'';
 $('paymentDate').value=todayLocal();
 loadBusinessForm();
+refreshSubscriptionUI();
+loadSubscription();
 loadData();
 }
 
@@ -526,6 +728,7 @@ if(error){message('No se pudieron cargar los datos: '+error.error.message,true);
 
 [clients,budgets,materials,payments]=results.map(r=>r.data||[]);
 renderAll();
+refreshSubscriptionUI();
 message('Datos actualizados correctamente.');
 }
 
@@ -550,8 +753,8 @@ $('clientsList').innerHTML=clients.length?clients.map(c=>`
 <p class="text-sm text-slate-500">${esc(c.phone||'Sin teléfono')} · ${esc(c.city||'Sin localidad')}</p>
 ${c.notes?`<p class="text-sm mt-1">${esc(c.notes)}</p>`:''}
 <div class="flex gap-2 mt-3">
-<button type="button" class="secondary text-sm" data-edit-client="${esc(c.id)}">Editar</button>
-<button type="button" class="danger text-sm" data-delete-client="${esc(c.id)}">Eliminar</button>
+<button type="button" class="secondary text-sm" data-write-action data-edit-client="${esc(c.id)}">Editar</button>
+<button type="button" class="danger text-sm" data-write-action data-delete-client="${esc(c.id)}">Eliminar</button>
 </div>
 </div>`).join(''):'<p class="text-sm text-slate-500 py-3">Todavía no cargaste clientes.</p>';
 
@@ -580,8 +783,8 @@ ${paid>total?`<p class="text-xs text-orange-700 mt-1">El cliente pagó ${money(p
 ${b.notes?`<p class="text-sm text-slate-500 mt-2">${esc(b.notes)}</p>`:''}
 <div class="flex flex-wrap gap-2 mt-3">
 <button type="button" class="secondary text-sm" data-pdf="${esc(b.id)}">Descargar PDF</button>
-<button type="button" class="secondary text-sm" data-edit-budget="${esc(b.id)}">Editar</button>
-<button type="button" class="danger text-sm" data-delete-budget="${esc(b.id)}">Eliminar</button>
+<button type="button" class="secondary text-sm" data-write-action data-edit-budget="${esc(b.id)}">Editar</button>
+<button type="button" class="danger text-sm" data-write-action data-delete-budget="${esc(b.id)}">Eliminar</button>
 </div>
 </div>`;
 }).join(''):'<p class="text-sm text-slate-500 py-3">Todavía no creaste presupuestos.</p>';
@@ -593,8 +796,8 @@ $('materialsList').innerHTML=materials.length?materials.map(m=>`
 <p class="text-sm text-slate-500">${esc(m.quantity)} ${esc(m.unit)} · ${money(m.unit_price)} por unidad</p>
 <p class="font-semibold">${money(Number(m.quantity)*Number(m.unit_price))} total</p>
 <div class="flex gap-2 mt-3">
-<button type="button" class="secondary text-sm" data-edit-material="${esc(m.id)}">Editar</button>
-<button type="button" class="danger text-sm" data-delete-material="${esc(m.id)}">Eliminar</button>
+<button type="button" class="secondary text-sm" data-write-action data-edit-material="${esc(m.id)}">Editar</button>
+<button type="button" class="danger text-sm" data-write-action data-delete-material="${esc(m.id)}">Eliminar</button>
 </div>
 </div>`).join(''):'<p class="text-sm text-slate-500 py-3">Todavía no cargaste materiales.</p>';
 
@@ -607,8 +810,8 @@ return `
 <p class="text-sm text-slate-500">${esc(p.payment_date)} · ${esc(p.description||'Sin descripción')}</p>
 <p class="text-sm">${esc(budget?.description||'Sin presupuesto asociado')}</p>
 <div class="flex gap-2 mt-3">
-<button type="button" class="secondary text-sm" data-edit-payment="${esc(p.id)}">Editar</button>
-<button type="button" class="danger text-sm" data-delete-payment="${esc(p.id)}">Eliminar</button>
+<button type="button" class="secondary text-sm" data-write-action data-edit-payment="${esc(p.id)}">Editar</button>
+<button type="button" class="danger text-sm" data-write-action data-delete-payment="${esc(p.id)}">Eliminar</button>
 </div>
 </div>`;
 }).join(''):'<p class="text-sm text-slate-500 py-3">Todavía no registraste pagos.</p>';
@@ -624,6 +827,7 @@ budgets.map(b=>`<option value="${esc(b.id)}">${esc(b.description)} - ${money(b.t
 // GUARDAR REGISTROS
 async function saveRecord(table,data,formId){
 if(!currentUser)return;
+if(!canWrite){message('Tu plan está en modo consulta. Activá una suscripción para modificar datos.',true);return;}
 message('Guardando...');
 
 const {error}=await supabase.from(table).insert({...data,user_id:currentUser.id});
@@ -640,6 +844,7 @@ await loadData();
 // ACTUALIZAR REGISTROS
 async function updateRecord(table,id,data){
 if(!currentUser)return false;
+if(!canWrite){message('Tu plan está en modo consulta. Activá una suscripción para modificar datos.',true);return false;}
 message('Actualizando...');
 
 const {error}=await supabase.from(table).update(data)
@@ -655,6 +860,7 @@ return true;
 // ELIMINAR REGISTROS
 async function deleteRecord(table,id){
 if(!currentUser)return false;
+if(!canWrite){message('Tu plan está en modo consulta. Activá una suscripción para modificar datos.',true);return false;}
 message('Eliminando...');
 
 const {error}=await supabase.from(table).delete()
