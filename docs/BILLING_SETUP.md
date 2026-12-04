@@ -1,63 +1,69 @@
 # ObraControl 1.7 — preparación de cobros
 
-Esta rama agrega la interfaz de suscripciones, el registro de cobros, el endpoint autenticado de inicio de Checkout Pro y el webhook de confirmación. No se despliega automáticamente ni activa cobros hasta completar la configuración descrita abajo.
+Esta rama prepara la interfaz de suscripciones, el registro de cobros, el inicio autenticado de Checkout Pro mediante Orders API y el webhook de confirmación. No se despliega automáticamente ni activa cobros hasta completar la configuración y las pruebas.
 
 ## 1. Aplicar migración
 
-En Supabase SQL Editor, ejecutar el contenido de:
+En un entorno de desarrollo/branch de Supabase, revisar y aplicar el contenido de:
 supabase/migrations/202612040001_billing_payments.sql
 
-La migración crea public.billing_payments, permite a cada usuario leer solamente sus propios pagos y deja las escrituras reservadas al backend. También agrega public.apply_obracontrol_payment, que acredita el cobro y actualiza la suscripción en una sola transacción.
+La migración crea public.billing_payments, permite a cada usuario leer solamente sus propios pagos y reserva las escrituras al backend. También agrega public.apply_obracontrol_payment, que acredita el cobro y actualiza la suscripción en una sola transacción. La tabla guarda el identificador de la order y el de la transacción de pago de Mercado Pago.
+
+No aplicar esta migración en producción hasta contar con respaldo y autorización explícita.
 
 ## 2. Configurar secretos de Supabase
 
-Configurar en Edge Function Secrets (no en el HTML, no en GitHub y nunca en variables públicas):
+Configurar en Edge Function Secrets (nunca en el HTML, GitHub ni variables públicas):
 
-- MERCADOPAGO_ACCESS_TOKEN: Access Token de la aplicación de Mercado Pago (credencial de prueba primero).
-- MERCADOPAGO_WEBHOOK_SECRET: clave secreta de firma de Webhooks de esa aplicación.
-- SUPABASE_SERVICE_ROLE_KEY: service role key del proyecto Supabase.
+- MERCADOPAGO_ACCESS_TOKEN: Access Token de la aplicación de Mercado Pago; usar primero el de prueba.
+- MERCADOPAGO_WEBHOOK_SECRET: firma secreta de Webhooks de la misma aplicación y ambiente.
+- SUPABASE_SERVICE_ROLE_KEY: clave administrativa del proyecto Supabase.
 
-Supabase proporciona SUPABASE_URL y SUPABASE_ANON_KEY al entorno de Edge Functions. No publicar la service role key.
+SUPABASE_URL y SUPABASE_ANON_KEY son variables provistas por Supabase al entorno de Edge Functions. No publicar la service role key.
 
 ## 3. Desplegar Edge Functions
 
-Desde el directorio del proyecto, con Supabase CLI y el proyecto vinculado:
+Desplegar en un entorno Supabase de prueba, después de aplicar la migración:
 
     supabase functions deploy create-checkout-preference
     supabase functions deploy mercadopago-webhook --no-verify-jwt
 
-La configuración supabase/config.toml establece verify_jwt = false para el webhook. El endpoint de checkout mantiene JWT obligatorio.
+El nombre create-checkout-preference se conserva por compatibilidad con el frontend actual, pero su implementación ahora crea una order con la API de Checkout Pro Orders y devuelve checkout_url. El webhook valida la firma, consulta GET /v1/orders/{id}, valida moneda e importe y solo acredita orders procesadas con transacción válida.
 
-## 4. Configurar Mercado Pago
+## 4. Configurar Mercado Pago en modo Prueba
 
-En la aplicación de Mercado Pago:
+En la aplicación de Mercado Pago, seleccionar el ambiente Prueba:
 
-- Configurar Webhooks para eventos de pagos.
-- URL de notificación: https://uprvpspbbvywfhkyogiu.supabase.co/functions/v1/mercadopago-webhook
-- Copiar el secreto de firma de Webhooks al secreto MERCADOPAGO_WEBHOOK_SECRET.
-- Usar credenciales de prueba hasta terminar pruebas de pago aprobado, rechazado, pendiente y reintentos.
+- Activar y usar las credenciales de prueba.
+- En Configuración de Webhooks, configurar la URL:
+  https://uprvpspbbvywfhkyogiu.supabase.co/functions/v1/mercadopago-webhook
+- Seleccionar el evento **Order (Mercado Pago)**.
+- Guardar y copiar la firma secreta generada al secreto MERCADOPAGO_WEBHOOK_SECRET.
+- Mantener el Access Token de prueba en MERCADOPAGO_ACCESS_TOKEN.
 
-El webhook verifica la firma, consulta el pago directamente en Mercado Pago, valida moneda e importe y solo entonces acredita la suscripción. La acreditación es transaccional e idempotente.
-
-## Estado de configuración al 4 de diciembre de 2026
-
-- Esta guía describe el despliegue pendiente: las funciones todavía no están desplegadas en Supabase y la migración de cobros no fue aplicada.
-- La Preview de Vercel se construye desde `version-1.7-desarrollo`; no se necesitan secretos de Mercado Pago en Vercel.
-- Las credenciales de Mercado Pago y las claves administrativas de Supabase deben permanecer exclusivamente en los secretos del backend.
-- El proyecto usa actualmente las variables heredadas `SUPABASE_ANON_KEY` y `SUPABASE_SERVICE_ROLE_KEY` en las funciones. Supabase anunció que las claves heredadas siguen funcionando hasta el final de 2026; antes de un lanzamiento posterior hay que migrar el backend a las nuevas claves publishable/secret y adaptar la autenticación de las Edge Functions. No desactivar las claves heredadas mientras haya código que dependa de ellas.
+No seleccionar producción ni habilitar cobros reales durante estas pruebas.
 
 ## 5. Vercel Preview y pruebas
 
-Desplegar esta rama como Preview, no producción. Verificar:
+Desplegar esta rama como Preview, nunca producción. Verificar:
 
-1. Ingreso con cuenta existente y visualización del plan.
+1. Inicio de sesión con cuenta de prueba y visualización del plan.
 2. Precios leídos de public.plans.
-3. Inicio de checkout para cada plan y período.
-4. Webhook con pago de prueba aprobado; comprobar que el estado cambie a active y se establezca el vencimiento.
-5. Webhook repetido; comprobar que no extienda dos veces la suscripción.
-6. Pago rechazado/pendiente; no activar la suscripción.
-7. Cuenta vencida; consultar datos y descargar PDF, pero no crear/editar/eliminar.
-8. Confirmar que main, la versión 1.6 y los datos preexistentes no hayan cambiado.
+3. Inicio de checkout de cada plan y período; la función debe devolver checkout_url de Orders.
+4. Pago de prueba aprobado y webhook Order: comprobar que se active el período.
+5. Reenvío del mismo webhook: comprobar que no extienda dos veces la suscripción.
+6. Pago rechazado, cancelado o pendiente: no activar la suscripción.
+7. Reembolso total/parcial: registrar y requerir revisión administrativa.
+8. Cuenta vencida: consultar datos y descargar PDF, pero no crear/editar/eliminar.
+9. Confirmar que main, la versión 1.6 y los datos preexistentes no hayan cambiado.
+
+## Estado de configuración al 4 de diciembre de 2026
+
+- La migración todavía no fue aplicada y las Edge Functions todavía no fueron desplegadas.
+- La integración de Checkout Pro está siendo adaptada a Orders API, que Mercado Pago recomienda para integraciones nuevas.
+- La Preview de Vercel se construye desde version-1.7-desarrollo; no se necesitan secretos de Mercado Pago en Vercel.
+- Las credenciales de Mercado Pago y las claves administrativas de Supabase deben permanecer exclusivamente en los secretos del backend.
+- El proyecto usa actualmente las variables heredadas SUPABASE_ANON_KEY y SUPABASE_SERVICE_ROLE_KEY en las funciones. Antes de un lanzamiento posterior hay que revisar la migración a las nuevas claves publishable/secret y adaptar la autenticación de las Edge Functions. No desactivar las claves heredadas mientras haya código que dependa de ellas.
 
 ## Notas pendientes antes de producción
 
