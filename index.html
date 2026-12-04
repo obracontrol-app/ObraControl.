@@ -656,7 +656,7 @@ function renderPlanCards(){
 }
 async function loadPlanCatalog(){
   if(BILLING_DEMO_MODE){
-    availablePlans=PLAN_CATALOG.filter(p=>p.code!=='empresa').map(p=>({
+    availablePlans=PLAN_CATALOG.map(p=>({
       id:'demo-'+p.code,code:p.code,name:p.name,
       monthly_price_ars:p.monthly,annual_price_ars:p.annual,
       limits:{clients:null,materials:null,budgets_per_month:null}
