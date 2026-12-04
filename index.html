@@ -614,7 +614,8 @@ function renderSubscriptionUsage(){
   }).join('');
 }
 function renderPlanCards(){
-  const plans=availablePlans.length?availablePlans:PLAN_CATALOG;
+  const plans=availablePlans;
+  if(!plans.length){$('subscriptionPlans').innerHTML='<div class="item text-sm text-slate-600">No se pudieron cargar los planes y precios. Actualizá la página antes de iniciar un pago.</div>';return;}
   $('subscriptionPlans').innerHTML=plans.map(dbPlan=>{
     const plan=PLAN_CATALOG.find(p=>p.code===dbPlan.code)||{
       code:dbPlan.code,name:dbPlan.name,description:'Plan ObraControl',features:['Acceso a las funciones incluidas en este plan']
