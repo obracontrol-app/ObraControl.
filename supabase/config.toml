@@ -1,0 +1,4 @@
+# Supabase local project configuration for ObraControl.
+# The webhook validates Mercado Pago signatures itself and must accept unauthenticated provider callbacks.
+[functions.mercadopago-webhook]
+verify_jwt = false
