@@ -7,6 +7,7 @@ create table if not exists public.billing_payments (
   amount_ars numeric(12,2) not null check (amount_ars > 0),
   provider text not null default 'mercadopago' check (provider in ('mercadopago','transfer')),
   provider_preference_id text,
+  provider_order_id text unique,
   provider_payment_id text unique,
   external_reference text unique,
   status text not null default 'pending'
@@ -58,7 +59,6 @@ begin
     return jsonb_build_object('already_processed', true);
   end if;
 
-  -- Serializa acreditaciones simultáneas del mismo usuario para no pisar períodos pagos.
   perform pg_advisory_xact_lock(hashtextextended(v_payment.user_id::text, 0));
 
   if v_payment.status in ('cancelled','refunded','failed') then
