@@ -37,7 +37,7 @@ create or replace function public.reserve_obracontrol_payment(
 language plpgsql
 security definer
 set search_path = pg_catalog
-as $
+as $$
 declare
   v_payment public.billing_payments%rowtype;
   v_plan_code text;
