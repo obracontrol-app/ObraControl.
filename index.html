@@ -76,6 +76,10 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
 <!-- SUSCRIPCION Y PLAN -->
 <section id="subscriptionPanel" class="card mb-4 border border-blue-200">
+  <div id="billingDemoNotice" class="hidden rounded-lg border border-amber-300 bg-amber-50 text-amber-950 p-3 mb-4 text-sm">
+    <strong>SIMULACIÓN DE PAGOS — SOLO DESARROLLO</strong>
+    <p class="mt-1">No se cobra dinero, no se contacta a Mercado Pago y no se modifica tu suscripción ni el historial real. Los cambios de esta prueba se pierden al actualizar la página. La aplicación permanece en modo consulta.</p>
+  </div>
   <div class="flex flex-wrap justify-between items-start gap-3">
     <div>
       <p class="text-xs uppercase tracking-wide text-slate-500 font-bold">Tu cuenta ObraControl</p>
@@ -355,6 +359,9 @@ let availablePlans=[];
 let canWrite=false;
 let billingCycle='monthly';
 let subscriptionLoadError='';
+const BILLING_DEMO_MODE = new URLSearchParams(window.location.search).get('billing_demo') === '1'
+  && window.location.hostname === 'obracontrol-git-version-17-desarrollo-obracontrol-app-2787.vercel.app';
+let simulatedBillingPayments=[];
 
 const $=id=>document.getElementById(id);
 
@@ -564,6 +571,19 @@ function formatPlanPrice(plan,cycle){
   return money(cycle==='annual'?plan.annual:plan.monthly);
 }
 function refreshSubscriptionUI(){
+  if(BILLING_DEMO_MODE){
+    canWrite=false;
+    $('subscriptionTitle').textContent='Demostración de pagos';
+    $('subscriptionStatus').textContent='No se activa ningún plan real. Esta prueba no guarda cambios en tu cuenta.';
+    $('subscriptionBadge').textContent='SIMULACIÓN';
+    $('subscriptionBadge').className='status pending';
+    $('billingDemoNotice').classList.remove('hidden');
+    $('readOnlyNotice').classList.add('hidden');
+    document.querySelectorAll('[data-write-form]').forEach(el=>el.classList.add('hidden'));
+    document.querySelectorAll('[data-write-action]').forEach(el=>el.classList.add('hidden'));
+    $('subscriptionUsage').innerHTML='';
+    return;
+  }
   const valid=subscriptionIsValid(currentSubscription);
   canWrite=!!valid&&!subscriptionLoadError;
   const badge=$('subscriptionBadge');
@@ -635,6 +655,15 @@ function renderPlanCards(){
   }).join('');
 }
 async function loadPlanCatalog(){
+  if(BILLING_DEMO_MODE){
+    availablePlans=PLAN_CATALOG.filter(p=>p.code!=='empresa').map(p=>({
+      id:'demo-'+p.code,code:p.code,name:p.name,
+      monthly_price_ars:p.monthly,annual_price_ars:p.annual,
+      limits:{clients:null,materials:null,budgets_per_month:null}
+    }));
+    renderPlanCards();
+    return true;
+  }
   const {data,error}=await supabase.from('plans')
     .select('id,code,name,monthly_price_ars,annual_price_ars,limits')
     .eq('is_active',true).order('monthly_price_ars',{ascending:true});
@@ -650,6 +679,15 @@ async function loadPlanCatalog(){
 }
 async function loadSubscription(){
   if(!currentUser)return;
+  if(BILLING_DEMO_MODE){
+    subscriptionLoadError='';
+    currentSubscription=null;
+    currentPlan=null;
+    renderPlanCards();
+    refreshSubscriptionUI();
+    await loadBillingHistory();
+    return;
+  }
   subscriptionLoadError='';
   await loadPlanCatalog();
   const {data,error}=await supabase.from('subscriptions')
@@ -671,6 +709,12 @@ async function loadSubscription(){
 }
 async function loadBillingHistory(){
   if(!currentUser)return;
+  if(BILLING_DEMO_MODE){
+    $('billingHistory').innerHTML=simulatedBillingPayments.length?simulatedBillingPayments.map(p=>
+      '<div class="flex justify-between gap-2 border-b py-2"><span>'+dateLabel(p.created_at)+' · '+(p.billing_cycle==='annual'?'Anual':'Mensual')+' · <strong>SIMULADO: '+p.status+'</strong></span><strong>'+money(p.amount_ars)+'</strong></div>'
+    ).join(''):'Sin pagos simulados todavía. Elegí un plan para generar una operación ficticia.';
+    return;
+  }
   const {data,error}=await supabase.from('billing_payments')
     .select('id,amount_ars,billing_cycle,status,created_at,paid_at')
     .eq('user_id',currentUser.id).order('created_at',{ascending:false}).limit(10);
@@ -685,6 +729,18 @@ async function loadBillingHistory(){
 }
 async function startCheckout(planCode){
   if(!currentUser){$('billingMessage').textContent='Iniciá sesión para contratar un plan.';return;}
+  if(BILLING_DEMO_MODE){
+    const plan=availablePlans.find(p=>p.code===planCode);
+    if(!plan||planCode==='empresa')return;
+    const amount=Number(billingCycle==='annual'?plan.annual_price_ars:plan.monthly_price_ars);
+    simulatedBillingPayments.unshift({
+      id:'demo-'+Date.now(),amount_ars:amount,billing_cycle:billingCycle,
+      status:'approved',created_at:new Date().toISOString()
+    });
+    $('billingMessage').textContent='SIMULACIÓN: pago aprobado por '+money(amount)+'. No se realizó ningún cobro y tu suscripción real no cambió.';
+    await loadBillingHistory();
+    return;
+  }
   const button=document.querySelector('[data-checkout="'+planCode+'"]');
   if(button)button.disabled=true;
   $('billingMessage').textContent='Conectando con Mercado Pago...';
