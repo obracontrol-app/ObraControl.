@@ -93,7 +93,7 @@ Deno.serve(async (req) => {
     const transactionId = successfulTransaction?.id ? String(successfulTransaction.id) : null;
     const orderStatus = String(order.status ?? "");
     const orderDetail = String(order.status_detail ?? "");
-    const currency = String(order.currency_id ?? order.currency ?? "");
+    const currency = String(order.currency ?? order.currency_id ?? body?.data?.currency_id ?? "");
     const paidAmount = Number(order.total_paid_amount ?? 0);
     const expectedAmount = Number(billing.amount_ars);
 
