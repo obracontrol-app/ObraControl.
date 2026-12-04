@@ -84,6 +84,24 @@ Deno.serve(async (req) => {
 
     if (billingError || !billing) return json({ error: "No encontramos el cobro asociado." }, 404);
 
+    // Los reembolsos se registran y requieren revisión administrativa.
+    // No cancelamos automáticamente el acceso porque el usuario podría tener otro período pago.
+    if (payment.status === "refunded") {
+      const { error: refundError } = await admin.from("billing_payments")
+        .update({
+          provider_payment_id: dataId,
+          status: "refunded",
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", billing.id);
+      if (refundError) {
+        console.error("No se pudo registrar el reembolso:", refundError);
+        return json({ error: "No se pudo registrar el reembolso." }, 500);
+      }
+      console.warn("Reembolso recibido; requiere revisión administrativa.", { billingId: billing.id, paymentId: dataId });
+      return json({ received: true, payment_status: "refunded", manual_review_required: true });
+    }
+
     // El webhook puede repetirse. Nunca extender dos veces un período ya acreditado.
     if (billing.status === "approved") return json({ received: true, already_processed: true });
 
