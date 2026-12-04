@@ -58,6 +58,9 @@ begin
     return jsonb_build_object('already_processed', true);
   end if;
 
+  -- Serializa acreditaciones simultáneas del mismo usuario para no pisar períodos pagos.
+  perform pg_advisory_xact_lock(hashtextextended(v_payment.user_id::text, 0));
+
   if v_payment.status in ('cancelled','refunded','failed') then
     raise exception 'El cobro no admite acreditación.';
   end if;
