@@ -149,8 +149,7 @@ Deno.serve(async (req) => {
         checkout_url: String(mpData.checkout_url),
         updated_at: new Date().toISOString(),
       })
-      .eq("id", billing.id)
-      .eq("status", "pending");
+      .eq("id", billing.id);
 
     if (updateError) {
       console.error("No se pudo guardar la order:", updateError);
