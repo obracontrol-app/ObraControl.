@@ -24,8 +24,7 @@ async function verifySignature(req: Request, dataId: string, secret: string) {
   const received = parts.v1;
   if (!ts || !received || !requestId || !dataId) return false;
 
-  // Formato de firma HMAC publicado por Mercado Pago para notificaciones.
-  const manifest = `id:${dataId.toLowerCase()};request-id:${requestId};ts:${ts};`;
+  const manifest = "id:" + dataId.toLowerCase() + ";request-id:" + requestId + ";ts:" + ts + ";";
   const key = await crypto.subtle.importKey(
     "raw",
     new TextEncoder().encode(secret),
@@ -46,8 +45,8 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const dataId = String(url.searchParams.get("data.id") ?? body?.data?.id ?? "");
     const eventType = String(url.searchParams.get("type") ?? body?.type ?? "");
-    if (eventType && eventType !== "payment") return json({ received: true });
-    if (!dataId) return json({ error: "Falta el ID del pago." }, 400);
+    if (eventType && eventType !== "order") return json({ received: true, ignored: true });
+    if (!dataId) return json({ error: "Falta el ID de la order." }, 400);
 
     const mpToken = Deno.env.get("MERCADOPAGO_ACCESS_TOKEN") ?? "";
     const webhookSecret = Deno.env.get("MERCADOPAGO_WEBHOOK_SECRET") ?? "";
@@ -61,39 +60,49 @@ Deno.serve(async (req) => {
     const valid = await verifySignature(req, dataId, webhookSecret);
     if (!valid) return json({ error: "Firma inválida." }, 401);
 
-    const paymentResponse = await fetch(`https://api.mercadopago.com/v1/payments/${encodeURIComponent(dataId)}`, {
-      headers: { Authorization: `Bearer ${mpToken}` },
+    const orderResponse = await fetch("https://api.mercadopago.com/v1/orders/" + encodeURIComponent(dataId), {
+      headers: { Authorization: "Bearer " + mpToken, Accept: "application/json" },
     });
-    const payment = await paymentResponse.json();
-    if (!paymentResponse.ok) {
-      console.error("No se pudo consultar el pago en Mercado Pago:", payment);
-      return json({ error: "No se pudo verificar el pago." }, 502);
+    const order = await orderResponse.json();
+    if (!orderResponse.ok) {
+      console.error("No se pudo consultar la order en Mercado Pago:", order);
+      return json({ error: "No se pudo verificar la order." }, 502);
     }
 
-    const billingId = String(payment.external_reference ?? "");
-    if (!billingId) return json({ error: "El pago no tiene referencia interna." }, 400);
-    // Rechazar eventos que no pertenezcan al checkout de esta integración.
-    if (payment.metadata?.billing_id && String(payment.metadata.billing_id) !== billingId) {
-      return json({ error: "La referencia del pago no coincide con sus metadatos." }, 409);
-    }
+    const billingId = String(order.external_reference ?? "");
+    if (!billingId) return json({ error: "La order no tiene referencia interna." }, 400);
 
     const admin = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const { data: billing, error: billingError } = await admin
       .from("billing_payments")
-      .select("id,user_id,plan_id,billing_cycle,amount_ars,status")
+      .select("id,user_id,plan_id,billing_cycle,amount_ars,status,provider_order_id")
       .eq("id", billingId)
       .single();
 
     if (billingError || !billing) return json({ error: "No encontramos el cobro asociado." }, 404);
+    if (billing.provider_order_id && billing.provider_order_id !== dataId) {
+      return json({ error: "La order no coincide con el cobro interno." }, 409);
+    }
 
-    // Los reembolsos se registran y requieren revisión administrativa.
-    // No cancelamos automáticamente el acceso porque el usuario podría tener otro período pago.
-    if (payment.status === "refunded") {
+    const transactions = Array.isArray(order.transactions?.payments) ? order.transactions.payments : [];
+    const successfulTransaction = transactions.find((item: any) =>
+      item.status === "processed" || item.status === "approved"
+    );
+    const transactionId = successfulTransaction?.id ? String(successfulTransaction.id) : null;
+    const orderStatus = String(order.status ?? "");
+    const orderDetail = String(order.status_detail ?? "");
+    const currency = String(order.currency_id ?? order.currency ?? "");
+    const paidAmount = Number(order.total_paid_amount ?? 0);
+    const expectedAmount = Number(billing.amount_ars);
+
+    // Los reembolsos totales o parciales se registran y requieren revisión administrativa.
+    if (orderStatus === "refunded" || orderDetail === "partially_refunded") {
       const { error: refundError } = await admin.from("billing_payments")
         .update({
-          provider_payment_id: dataId,
+          provider_order_id: dataId,
+          provider_payment_id: transactionId,
           status: "refunded",
           updated_at: new Date().toISOString(),
         })
@@ -102,51 +111,71 @@ Deno.serve(async (req) => {
         console.error("No se pudo registrar el reembolso:", refundError);
         return json({ error: "No se pudo registrar el reembolso." }, 500);
       }
-      console.warn("Reembolso recibido; requiere revisión administrativa.", { billingId: billing.id, paymentId: dataId });
-      return json({ received: true, payment_status: "refunded", manual_review_required: true });
-    }
-
-    // El webhook puede repetirse. Nunca extender dos veces un período ya acreditado.
-    if (billing.status === "approved") return json({ received: true, already_processed: true });
-
-    const amountMatches = Math.abs(Number(payment.transaction_amount) - Number(billing.amount_ars)) < 0.01;
-    if (payment.currency_id !== "ARS" || !amountMatches) {
-      console.error("Importe o moneda no coinciden con el registro interno.", {
-        paymentId: dataId,
-        paymentAmount: payment.transaction_amount,
-        expectedAmount: billing.amount_ars,
-        currency: payment.currency_id,
+      console.warn("Reembolso total o parcial recibido; requiere revisión administrativa.", {
+        billingId: billing.id, orderId: dataId, transactionId,
       });
-      return json({ error: "El importe o la moneda no coinciden." }, 409);
+      return json({ received: true, order_status: orderStatus, manual_review_required: true });
     }
 
-    if (payment.status !== "approved") {
-      const status = payment.status === "rejected" ? "rejected" :
-        payment.status === "cancelled" ? "cancelled" : "pending";
-      await admin.from("billing_payments")
+    if (billing.status === "approved") {
+      return json({ received: true, already_processed: true });
+    }
+
+    const amountMatches = Math.abs(paidAmount - expectedAmount) < 0.01;
+    if (currency !== "ARS" || !amountMatches) {
+      // Una order aún no procesada puede informar total_paid_amount = 0; solo validar
+      // importes al acreditar un estado final procesado.
+      if (orderStatus === "processed") {
+        console.error("Importe o moneda no coinciden con el registro interno.", {
+          orderId: dataId, paidAmount, expectedAmount, currency,
+        });
+        return json({ error: "El importe o la moneda no coinciden." }, 409);
+      }
+    }
+
+    if (orderStatus !== "processed") {
+      const status = orderStatus === "failed" ? "rejected" :
+        orderStatus === "canceled" || orderStatus === "cancelled" ? "cancelled" :
+        orderStatus === "refunded" ? "refunded" : "pending";
+      const { error: updateError } = await admin.from("billing_payments")
         .update({
-          provider_payment_id: dataId,
+          provider_order_id: dataId,
+          provider_payment_id: transactionId,
           status,
           updated_at: new Date().toISOString(),
         })
         .eq("id", billing.id);
-      return json({ received: true, payment_status: status });
+      if (updateError) return json({ error: "No se pudo actualizar el estado del cobro." }, 500);
+      return json({ received: true, order_status: orderStatus, payment_status: status });
+    }
+
+    if (!transactionId) {
+      console.error("La order figura procesada pero no incluye una transacción identificable.", { orderId: dataId });
+      return json({ error: "La order no incluye una transacción válida." }, 409);
     }
 
     const { data: activation, error: activationError } = await admin.rpc("apply_obracontrol_payment", {
       p_billing_id: billing.id,
-      p_provider_payment_id: dataId,
-      p_amount: Number(payment.transaction_amount),
-      p_currency: String(payment.currency_id ?? ""),
+      p_provider_payment_id: transactionId,
+      p_amount: paidAmount,
+      p_currency: currency,
     });
 
     if (activationError) {
       console.error("No se pudo acreditar el pago de forma atómica:", activationError);
-      return json({ error: "No se pudo activar la suscripción; el proveedor podrá reintentar." }, 500);
+      return json({ error: "No se pudo activar la suscripción; Mercado Pago podrá reintentar." }, 500);
     }
 
     if (activation?.already_processed) {
       return json({ received: true, already_processed: true });
+    }
+
+    const { error: orderUpdateError } = await admin.from("billing_payments")
+      .update({ provider_order_id: dataId, updated_at: new Date().toISOString() })
+      .eq("id", billing.id);
+    if (orderUpdateError) {
+      console.error("La suscripción se acreditó, pero no se guardó el ID de order:", orderUpdateError);
+      return json({ error: "Pago acreditado; no se pudo guardar el ID de order." }, 500);
     }
 
     return json({ received: true, activated: true });
