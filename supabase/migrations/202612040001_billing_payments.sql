@@ -8,6 +8,7 @@ create table if not exists public.billing_payments (
   provider text not null default 'mercadopago' check (provider in ('mercadopago','transfer')),
   provider_preference_id text,
   provider_order_id text unique,
+  checkout_url text,
   provider_payment_id text unique,
   external_reference text unique,
   status text not null default 'pending'
@@ -19,6 +20,82 @@ create table if not exists public.billing_payments (
 
 create index if not exists billing_payments_user_created_idx
   on public.billing_payments(user_id, created_at desc);
+
+-- Solo puede existir un checkout de Mercado Pago pendiente por usuario.
+-- El advisory lock serializa solicitudes concurrentes antes de consultar/insertar.
+create unique index if not exists billing_payments_one_pending_per_user_idx
+  on public.billing_payments(user_id)
+  where provider = 'mercadopago' and status = 'pending';
+
+create or replace function public.reserve_obracontrol_payment(
+  p_user_id uuid,
+  p_plan_id uuid,
+  p_billing_cycle text,
+  p_amount numeric
+) returns jsonb
+language plpgsql
+security definer
+set search_path = pg_catalog
+as $
+declare
+  v_payment public.billing_payments%rowtype;
+  v_plan_code text;
+begin
+  if p_user_id is null or p_plan_id is null or p_billing_cycle is null
+     or p_billing_cycle not in ('monthly','annual')
+     or p_amount is null or p_amount <= 0 then
+    raise exception 'Datos de reserva inválidos.';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(p_user_id::text, 1));
+
+  select code into v_plan_code
+  from public.plans
+  where id = p_plan_id and is_active = true;
+
+  if v_plan_code is null or v_plan_code not in ('inicial','profesional') then
+    raise exception 'El plan no está disponible para contratar.';
+  end if;
+
+  select * into v_payment
+  from public.billing_payments
+  where user_id = p_user_id and provider = 'mercadopago' and status = 'pending'
+  order by created_at desc
+  limit 1
+  for update;
+
+  if found then
+    if v_payment.plan_id <> p_plan_id
+       or v_payment.billing_cycle <> p_billing_cycle
+       or v_payment.amount_ars <> p_amount then
+      return jsonb_build_object(
+        'conflict', true,
+        'pending_plan_code', (select code from public.plans where id = v_payment.plan_id),
+        'pending_billing_cycle', v_payment.billing_cycle
+      );
+    end if;
+    return jsonb_build_object(
+      'conflict', false, 'reused', true, 'billing_id', v_payment.id,
+      'provider_order_id', v_payment.provider_order_id, 'checkout_url', v_payment.checkout_url
+    );
+  end if;
+
+  insert into public.billing_payments (
+    user_id, plan_id, billing_cycle, amount_ars, provider, status
+  ) values (p_user_id, p_plan_id, p_billing_cycle, p_amount, 'mercadopago', 'pending')
+  returning * into v_payment;
+
+  return jsonb_build_object(
+    'conflict', false, 'reused', false, 'billing_id', v_payment.id,
+    'provider_order_id', null, 'checkout_url', null
+  );
+end;
+$;
+
+revoke all on function public.reserve_obracontrol_payment(uuid,uuid,text,numeric)
+  from public, anon, authenticated;
+grant execute on function public.reserve_obracontrol_payment(uuid,uuid,text,numeric)
+  to service_role;
 
 alter table public.billing_payments enable row level security;
 drop policy if exists "billing_payments_select_own" on public.billing_payments;
