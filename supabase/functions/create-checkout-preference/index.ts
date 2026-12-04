@@ -95,7 +95,7 @@ Deno.serve(async (req) => {
     const orderBody = {
       type: "online",
       processing_mode: "manual",
-      capture_mode: "automatic",
+      capture_mode: "automatic_async",
       total_amount: amountText,
       external_reference: billing.id,
       description: "Suscripción de acceso a la plataforma ObraControl",
