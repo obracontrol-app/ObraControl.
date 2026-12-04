@@ -50,9 +50,10 @@ Deno.serve(async (req) => {
 
     const mpToken = Deno.env.get("MERCADOPAGO_ACCESS_TOKEN") ?? "";
     const webhookSecret = Deno.env.get("MERCADOPAGO_WEBHOOK_SECRET") ?? "";
+    const expectedLiveMode = Deno.env.get("MERCADOPAGO_EXPECT_LIVE_MODE") ?? "";
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-    if (!mpToken || !webhookSecret || !serviceRoleKey) {
+    if (!mpToken || !webhookSecret || !serviceRoleKey || !["true", "false"].includes(expectedLiveMode)) {
       console.error("Faltan secretos para procesar el webhook.");
       return json({ error: "Webhook no configurado." }, 503);
     }
@@ -67,6 +68,13 @@ Deno.serve(async (req) => {
     if (!orderResponse.ok) {
       console.error("No se pudo consultar la order en Mercado Pago:", order);
       return json({ error: "No se pudo verificar la order." }, 502);
+    }
+
+    if (String(order.live_mode) !== expectedLiveMode) {
+      console.error("La order pertenece a un ambiente distinto del configurado.", {
+        orderLiveMode: order.live_mode, expectedLiveMode,
+      });
+      return json({ error: "El ambiente de la order no coincide con la configuración." }, 409);
     }
 
     const billingId = String(order.external_reference ?? "");
