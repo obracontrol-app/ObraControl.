@@ -61,7 +61,7 @@ begin
 
   perform pg_advisory_xact_lock(hashtextextended(v_payment.user_id::text, 0));
 
-  if v_payment.status in ('cancelled','refunded','failed') then
+  if v_payment.status in ('cancelled','refunded','partially_refunded','failed') then
     raise exception 'El cobro no admite acreditación.';
   end if;
 
