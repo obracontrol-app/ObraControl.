@@ -117,7 +117,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 Esta información aparecerá en los PDF que descargues.
 </p>
 
-<form id="businessForm">
+<form id="businessForm" data-write-form>
 <label>Nombre del profesional o empresa</label>
 <input id="businessName" placeholder="Ej. Construcciones Cueva">
 
@@ -140,7 +140,7 @@ Esta información aparecerá en los PDF que descargues.
 style="max-width:130px;max-height:90px;object-fit:contain"
 alt="Logo del negocio">
 
-<button id="removeBusinessLogo" class="danger text-sm mt-2 hidden" type="button">
+<button id="removeBusinessLogo" data-write-action class="danger text-sm mt-2 hidden" type="button">
 Quitar logo
 </button>
 
