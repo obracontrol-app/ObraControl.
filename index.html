@@ -343,10 +343,20 @@ La configuración y el logo se guardan en este navegador. Si cambiás de disposi
 <script type="module">
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-const supabase=createClient(
-'https://uprvpspbbvywfhkyogiu.supabase.co',
-'sb_publishable_1oGd-6Zof5H-GkTasQ8gfA_Z3MLw-UG'
-);
+// Las vistas previas de Vercel para la rama de desarrollo usan un proyecto
+// Supabase aislado. El dominio estable de producción conserva su conexión original.
+const isDevelopmentPreview = /^obracontrol-[a-z0-9-]+-obracontrol-app-2787\\.vercel\\.app$/.test(window.location.hostname);
+const supabaseConfig = isDevelopmentPreview
+  ? {
+      url: 'https://ctzejqvtcvnbuyeehgjv.supabase.co',
+      key: 'sb_publishable_pRGqxIj_7MMFL4mi4FVmIA_-NIb1vPS'
+    }
+  : {
+      url: 'https://uprvpspbbvywfhkyogiu.supabase.co',
+      key: 'sb_publishable_1oGd-6Zof5H-GkTasQ8gfA_Z3MLw-UG'
+    };
+
+const supabase=createClient(supabaseConfig.url, supabaseConfig.key);
 
 let currentUser=null;
 let clients=[];
