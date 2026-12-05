@@ -219,4 +219,4 @@ $$;
 revoke all on function public.apply_obracontrol_payment(uuid,text,numeric,text) from public, anon, authenticated;
 grant execute on function public.apply_obracontrol_payment(uuid,text,numeric,text) to service_role;
 
-comment on table public.billing_payments is
+comment on table public.billing_payments is 'Registro interno de órdenes y pagos de suscripciones de ObraControl; solo lectura para el usuario propietario.';
