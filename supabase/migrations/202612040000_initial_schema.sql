@@ -44,7 +44,7 @@ create table public.materials (
 create table public.payments (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
-  budget_id uuid not null,
+  budget_id uuid,
   amount numeric not null check (amount > 0),
   payment_date date not null default current_date,
   description text,
