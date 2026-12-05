@@ -175,3 +175,19 @@ La rama de desarrollo contiene ahora también el bloqueo de acreditación para s
 La separación Preview/Supabase está implementada en la rama, pero falta confirmar el nuevo deployment de Vercel y hacer login de navegador. La RLS pasó una prueba transaccional de aislamiento entre dos identidades. Las Edge Functions están desplegadas pero todavía no operativas para Mercado Pago hasta cargar los secretos de Sandbox y probar el webhook firmado.
 
 No hubo cambios en `main`, en la base de producción ni en los pagos reales.
+
+
+## Octava pasada — comprobaciones funcionales de base y despliegue (5 de diciembre de 2026)
+
+- Se probó el alta de dos usuarios ficticios en una transacción reversible. El trigger `on_auth_user_created_obracontrol` creó automáticamente una suscripción de prueba `trialing` para el primer usuario.
+- Bajo el rol `authenticated`, usuario A insertó un cliente y un pago con `budget_id = NULL`; A pudo ver ambos registros y usuario B obtuvo cero filas para esos registros. La transacción terminó en `ROLLBACK`.
+- Consulta posterior confirmó cero usuarios, clientes o pagos de prueba residuales.
+- Se confirmó que el checkout exige JWT y el webhook no exige JWT porque valida su propia firma HMAC. El webhook quedó actualizado a versión 2 e incluye aceptación de variantes del tópico Orders `order`, `orders` y `orders_v2`.
+- Vercel Preview para la rama quedó en estado `READY`: https://obracontrol-3vigw1lqr-obracontrol-app-2787.vercel.app
+- Los chequeos Supabase de seguridad, rendimiento y salud terminaron completos sin hallazgos con severidad warning o superior.
+
+### Bloqueo restante antes de probar un cobro
+
+El proyecto Supabase de pruebas aún necesita sus propios secretos backend: `MERCADOPAGO_ACCESS_TOKEN` de prueba, `MERCADOPAGO_WEBHOOK_SECRET` del webhook de prueba y `MERCADOPAGO_EXPECT_LIVE_MODE=false`. No se debe reutilizar ni copiar automáticamente el token de producción. La conexión de Vercel Preview no tiene variables específicas de Mercado Pago y no las necesita: las Edge Functions leen los secretos del proyecto Supabase de pruebas.
+
+La Preview no pudo inspeccionarse mediante el lector web automatizado; el deployment está `READY`, pero falta login visual desde el navegador del usuario y probar checkout/webhook con credenciales Sandbox. Ningún pago real se creó.
