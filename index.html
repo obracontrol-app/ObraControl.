@@ -759,7 +759,16 @@ async function startCheckout(planCode){
     });
     if(error)throw error;
     if(!data?.checkout_url)throw new Error(data?.error||'No recibimos el enlace de pago.');
-    window.location.assign(data.checkout_url);
+    // En Android, forzar Chrome para evitar que el enlace universal de Mercado Pago
+    // abra la app nativa con la sesión y los medios de pago reales del comprador.
+    const isAndroid = /Android/i.test(navigator.userAgent);
+    if (isAndroid) {
+      const checkout = new URL(data.checkout_url);
+      const chromeIntent = `intent://${checkout.host}${checkout.pathname}${checkout.search}#Intent;scheme=https;package=com.android.chrome;end`;
+      window.location.assign(chromeIntent);
+    } else {
+      window.location.assign(data.checkout_url);
+    }
   }catch(error){
     console.error('Error iniciando checkout:',error);
     $('billingMessage').textContent=error.message||'No se pudo iniciar el pago. Intentá nuevamente.';
