@@ -45,7 +45,7 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const dataId = String(url.searchParams.get("data.id") ?? body?.data?.id ?? "");
     const eventType = String(url.searchParams.get("type") ?? body?.type ?? "");
-    if (eventType && eventType !== "order") return json({ received: true, ignored: true });
+    if (eventType && !["order", "orders", "orders_v2"].includes(eventType)) return json({ received: true, ignored: true });
     if (!dataId) return json({ error: "Falta el ID de la order." }, 400);
 
     const mpToken = Deno.env.get("MERCADOPAGO_ACCESS_TOKEN") ?? "";
