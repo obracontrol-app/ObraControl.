@@ -345,7 +345,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 // Las vistas previas de Vercel para la rama de desarrollo usan un proyecto
 // Supabase aislado. El dominio estable de producción conserva su conexión original.
-const isDevelopmentPreview = /^obracontrol-[a-z0-9-]+-obracontrol-app-2787\\.vercel\\.app$/.test(window.location.hostname);
+const isDevelopmentPreview = /^obracontrol-[a-z0-9-]+-obracontrol-app-2787\.vercel\.app$/.test(window.location.hostname);
 const supabaseConfig = isDevelopmentPreview
   ? {
       url: 'https://ctzejqvtcvnbuyeehgjv.supabase.co',
@@ -369,8 +369,7 @@ let availablePlans=[];
 let canWrite=false;
 let billingCycle='monthly';
 let subscriptionLoadError='';
-const BILLING_DEMO_MODE = window.location.hostname.startsWith('obracontrol-')
-  && window.location.hostname.endsWith('-obracontrol-app-2787.vercel.app');
+const BILLING_DEMO_MODE = false; // Preview usa Supabase aislado y checkout real de Sandbox.
 let simulatedBillingPayments=[];
 
 const $=id=>document.getElementById(id);
