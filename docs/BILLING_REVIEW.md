@@ -122,3 +122,14 @@ La Preview compila y está disponible. La migración y funciones pasaron revisi�
 ### Siguiente paso seguro
 
 Preparar una base de pruebas aislada (proyecto Supabase de prueba) y desplegar allí únicamente la migración y funciones de Sandbox. Si no hay un proyecto aislado disponible, no aplicar DDL ni desplegar funciones en el proyecto que contiene los datos actuales. Antes de Sandbox, completar la revisión de la firma del webhook y las respuestas de error/timeout de Orders API.
+
+
+## Cuarta pasada — protección de cuentas existentes
+
+Se endureció la RPC `apply_obracontrol_payment` en la migración aún no aplicada:
+
+- Un cobro en estado `rejected` ya no puede acreditarse mediante una notificación posterior.
+- La RPC rechaza la activación cuando la suscripción del usuario está en estado `legacy` o conserva `legacy_until`. La transición de cuentas legacy queda separada y requerirá una decisión comercial y una operación explícita; no se borra ni se reemplaza por una compra ordinaria.
+- Estas validaciones ocurren en PostgreSQL, no dependen de la interfaz ni del webhook.
+
+La comprobación fue estática sobre el archivo SQL de la rama. No se ejecutó contra la base porque el único proyecto Supabase disponible es el que contiene los datos actuales.
