@@ -142,3 +142,20 @@ Se confirmó que la cuenta Supabase solo tiene un proyecto disponible: ObraContr
 La rama de desarrollo contiene ahora también el bloqueo de acreditación para suscripciones legacy y pagos rechazados. Esto se verificó leyendo la migración y comprobando los fragmentos de control; aún no se ha ejecutado en PostgreSQL.
 
 **Límite de esta etapa:** la Preview web está construida, pero la integración de pagos sigue sin validación funcional end-to-end. Para probarla de verdad hará falta un proyecto Supabase aislado, con credenciales Sandbox y datos ficticios. No se crearán proyectos o ramas con costo sin acordarlo previamente.
+
+
+## Sexta pasada — entorno de pruebas aislado (5 de diciembre de 2026)
+
+- Se creó el proyecto Supabase `ObraControl-Pruebas` (`ctzejqvtcvnbuyeehgjv`) con costo informado de US$0/mes.
+- Se aplicaron en orden las cinco migraciones de desarrollo: esquema inicial, facturación, optimización RLS, índices de claves foráneas y pagos sin presupuesto asociado.
+- Se confirmó que `payments.budget_id` es nullable y que las políticas RLS de `payments` y `billing_payments` filtran por `auth.uid()`.
+- El asesor Supabase completó las comprobaciones de seguridad, rendimiento y salud sin alertas de seguridad. Permanecen avisos informativos de índices sin uso, esperables en una base recién creada sin carga de trabajo.
+- Se corrigió el enrutamiento de conexión del frontend en la rama de desarrollo: las vistas previas Vercel de ObraControl apuntan al proyecto Supabase de pruebas, mientras que el dominio estable conserva la URL y clave de producción. No se copiaron datos de producción.
+
+### Pendiente para validar end-to-end
+
+- Ejecutar pruebas transaccionales de autenticación/RLS con usuarios ficticios y rollback.
+- Desplegar `create-checkout-preference` y `mercadopago-webhook` solo en el proyecto de pruebas.
+- Configurar Access Token de prueba, firma de Webhook de prueba y `MERCADOPAGO_EXPECT_LIVE_MODE=false` como secretos del backend.
+- Verificar la orden de prueba, la firma y los estados approved/pending/rejected/canceled/refunded, además de idempotencia.
+- No se ha desplegado ninguna Edge Function, no se ha configurado webhook, no se ha procesado ningún pago y no se modificó el proyecto de producción.
