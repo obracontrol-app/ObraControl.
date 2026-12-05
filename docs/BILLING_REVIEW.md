@@ -159,3 +159,19 @@ La rama de desarrollo contiene ahora también el bloqueo de acreditación para s
 - Configurar Access Token de prueba, firma de Webhook de prueba y `MERCADOPAGO_EXPECT_LIVE_MODE=false` como secretos del backend.
 - Verificar la orden de prueba, la firma y los estados approved/pending/rejected/canceled/refunded, además de idempotencia.
 - No se ha desplegado ninguna Edge Function, no se ha configurado webhook, no se ha procesado ningún pago y no se modificó el proyecto de producción.
+
+
+## Séptima pasada — aislamiento de Preview y despliegue en Sandbox (5 de diciembre de 2026)
+
+- Se modificó `index.html`: los hostnames de Preview de Vercel para este proyecto usan la URL y clave publicable de `ObraControl-Pruebas`; el hostname estable `obracontrol-pearl.vercel.app` conserva la conexión original de producción. La clave publicable de pruebas no es un secreto de servidor.
+- Se aplicó la migración correctiva `allow_payments_without_budget` en Supabase de pruebas. La columna `payments.budget_id` quedó nullable, en concordancia con el formulario y su FK compuesta.
+- Se ejecutó una prueba SQL dentro de una transacción con dos identidades ficticias: usuario A insertó un cliente y un pago sin presupuesto; usuario A vio ambos registros; usuario B vio cero registros de A. El `ROLLBACK` revirtió la prueba, sin dejar usuarios ni registros persistentes.
+- Se desplegaron únicamente en `ObraControl-Pruebas` las funciones `create-checkout-preference` (JWT requerido) y `mercadopago-webhook` (JWT desactivado porque verifica firma propia). Ambas figuran ACTIVE v1.
+- No se configuró todavía `MERCADOPAGO_WEBHOOK_SECRET` ni `MERCADOPAGO_EXPECT_LIVE_MODE` en el proyecto de pruebas. El checkout tampoco tiene configurado el Access Token de prueba en ese proyecto. Por ello no se hicieron llamadas a Orders API ni pruebas de cobro.
+- La lista de variables de Vercel para Preview no mostró valores; el frontend no requiere secretos de Mercado Pago en Vercel.
+
+### Estado de validación
+
+La separación Preview/Supabase está implementada en la rama, pero falta confirmar el nuevo deployment de Vercel y hacer login de navegador. La RLS pasó una prueba transaccional de aislamiento entre dos identidades. Las Edge Functions están desplegadas pero todavía no operativas para Mercado Pago hasta cargar los secretos de Sandbox y probar el webhook firmado.
+
+No hubo cambios en `main`, en la base de producción ni en los pagos reales.
