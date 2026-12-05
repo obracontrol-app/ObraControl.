@@ -4,8 +4,15 @@ Esta rama prepara la interfaz de suscripciones, el registro de cobros, el inicio
 
 ## 1. Aplicar migración
 
-En un entorno de desarrollo/branch de Supabase, revisar y aplicar el contenido de:
-supabase/migrations/202612040001_billing_payments.sql
+En un proyecto Supabase de desarrollo limpio, aplicar en orden todas las migraciones de `supabase/migrations/`:
+
+- `202612040000_initial_schema.sql` (estructura base, RLS y planes).
+- `202612040001_billing_payments.sql` (órdenes y acreditación de cobros).
+- `202612040002_rls_policy_performance.sql` (políticas RLS optimizadas).
+- `202612040003_foreign_key_indexes.sql` (índices de claves foráneas).
+- `202612040004_allow_payments_without_budget.sql` (permite registrar pagos sin presupuesto asociado).
+
+No aplicar estas migraciones en producción hasta contar con respaldo y autorización explícita.
 
 La migración crea public.billing_payments, permite a cada usuario leer solamente sus propios pagos y reserva las escrituras al backend. También agrega public.reserve_obracontrol_payment, que serializa por usuario la creación de checkout y reutiliza una order pendiente del mismo plan/período, y public.apply_obracontrol_payment, que acredita el cobro y actualiza la suscripción en una sola transacción. La tabla guarda el identificador de la order, el enlace de checkout y el identificador de la transacción de pago de Mercado Pago.
 
@@ -77,3 +84,12 @@ Desplegar esta rama como Preview, nunca producción. Verificar:
 - Ejecutar pruebas end-to-end con credenciales de prueba y revisar logs de Edge Functions.
 - El plan Empresa no debe publicitar usuarios/equipos/reportes como disponibles hasta desarrollar esas funciones.
 - No se incluye aún pago por transferencia ni revisión de comprobantes.
+
+
+## Entorno aislado de pruebas — 5 de diciembre de 2026
+
+Proyecto Supabase de pruebas: `ObraControl-Pruebas` (`ctzejqvtcvnbuyeehgjv`), URL `https://ctzejqvtcvnbuyeehgjv.supabase.co`. Las cinco migraciones anteriores ya están aplicadas allí. Se verificó que `payments.budget_id` permite NULL y que RLS y los controles de seguridad están activos.
+
+La rama `version-1.7-desarrollo` configura la conexión del frontend para que las URLs Preview de Vercel utilicen este proyecto aislado; el dominio estable de producción mantiene su conexión original. No se copiaron datos personales ni se desplegaron funciones de pago todavía.
+
+Pendiente: crear usuario(s) ficticio(s), ejecutar pruebas RLS con transacción reversible, cargar secretos de Mercado Pago Sandbox en el proyecto de pruebas, desplegar las dos Edge Functions allí y probar órdenes y webhooks. La firma secreta del webhook aún no está configurada. No activar pagos reales.
