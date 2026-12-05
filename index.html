@@ -107,6 +107,13 @@ button:disabled{opacity:.5;cursor:not-allowed}
       <div class="item text-sm">Cargando planes...</div>
     </div>
     <p id="billingMessage" class="text-sm mt-3" aria-live="polite"></p>
+    <div id="checkoutManualPanel" class="hidden mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
+      <p class="font-bold text-amber-950">Abrir el checkout de prueba manualmente</p>
+      <p class="mt-1 text-amber-900">Para evitar que Android abra la aplicación de Mercado Pago, copiá este enlace y pegalo directamente en la barra de direcciones de Google Chrome. No selecciones tarjetas ni medios de pago reales.</p>
+      <textarea id="checkoutManualUrl" rows="3" readonly class="mt-2 text-xs bg-white"></textarea>
+      <button id="copyCheckoutUrl" type="button" class="primary w-full mt-2">Copiar enlace de prueba</button>
+      <p id="checkoutCopyStatus" class="mt-2 text-xs text-amber-950" aria-live="polite">El enlace corresponde a la orden de prueba pendiente.</p>
+    </div>
   </div>
   <div class="mt-4 border-t pt-3">
     <h3 class="font-bold text-sm">Mis pagos</h3>
@@ -759,13 +766,16 @@ async function startCheckout(planCode){
     });
     if(error)throw error;
     if(!data?.checkout_url)throw new Error(data?.error||'No recibimos el enlace de pago.');
-    // En Android, forzar Chrome para evitar que el enlace universal de Mercado Pago
-    // abra la app nativa con la sesión y los medios de pago reales del comprador.
+    // En Android no redirigimos automáticamente: Mercado Pago puede capturar
+    // el enlace universal y abrir su app nativa con la sesión del dispositivo.
+    // Mostramos la URL para copiarla y pegarla manualmente en Chrome.
     const isAndroid = /Android/i.test(navigator.userAgent);
     if (isAndroid) {
-      const checkout = new URL(data.checkout_url);
-      const chromeIntent = `intent://${checkout.host}${checkout.pathname}${checkout.search}#Intent;scheme=https;package=com.android.chrome;end`;
-      window.location.assign(chromeIntent);
+      $('checkoutManualUrl').value = data.checkout_url;
+      $('checkoutManualPanel').classList.remove('hidden');
+      $('checkoutCopyStatus').textContent = 'Orden de prueba pendiente. Copiá el enlace y pegalo en Chrome.';
+      $('billingMessage').textContent = 'Checkout de prueba preparado. No se realizó ningún cobro.';
+      if(button)button.disabled=false;
     } else {
       window.location.assign(data.checkout_url);
     }
@@ -775,6 +785,33 @@ async function startCheckout(planCode){
     if(button)button.disabled=false;
   }
 }
+$('copyCheckoutUrl').addEventListener('click',async()=>{
+  const field=$('checkoutManualUrl');
+  const status=$('checkoutCopyStatus');
+  const value=field.value;
+  if(!value){
+    status.textContent='Todavía no hay un enlace para copiar.';
+    return;
+  }
+  try{
+    if(navigator.clipboard&&window.isSecureContext){
+      await navigator.clipboard.writeText(value);
+    }else{
+      field.focus();
+      field.select();
+      field.setSelectionRange(0,field.value.length);
+      const copied=document.execCommand('copy');
+      if(!copied)throw new Error('No se pudo copiar automáticamente.');
+    }
+    status.textContent='Enlace copiado. Abrí Google Chrome y pegalo en la barra de direcciones.';
+  }catch(error){
+    field.focus();
+    field.select();
+    field.setSelectionRange(0,field.value.length);
+    status.textContent='No se pudo copiar automáticamente. El enlace quedó seleccionado: mantené presionado y elegí Copiar.';
+  }
+});
+
 $('subscriptionPlans').addEventListener('click',event=>{
   const button=event.target.closest('[data-checkout]');
   if(button&&!button.disabled)startCheckout(button.dataset.checkout);
