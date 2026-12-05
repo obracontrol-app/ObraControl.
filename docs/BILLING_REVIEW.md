@@ -133,3 +133,12 @@ Se endureció la RPC `apply_obracontrol_payment` en la migración aún no aplica
 - Estas validaciones ocurren en PostgreSQL, no dependen de la interfaz ni del webhook.
 
 La comprobación fue estática sobre el archivo SQL de la rama. No se ejecutó contra la base porque el único proyecto Supabase disponible es el que contiene los datos actuales.
+
+
+## Quinta pasada — alcance real de validación y entorno aislado
+
+Se confirmó que la cuenta Supabase solo tiene un proyecto disponible: ObraControl (`uprvpspbbvywfhkyogiu`), en estado saludable. No existe un segundo proyecto de pruebas ni una rama de base de datos. Por seguridad, no se aplicaron migraciones ni se desplegaron funciones en el proyecto que contiene los datos reales.
+
+La rama de desarrollo contiene ahora también el bloqueo de acreditación para suscripciones legacy y pagos rechazados. Esto se verificó leyendo la migración y comprobando los fragmentos de control; aún no se ha ejecutado en PostgreSQL.
+
+**Límite de esta etapa:** la Preview web está construida, pero la integración de pagos sigue sin validación funcional end-to-end. Para probarla de verdad hará falta un proyecto Supabase aislado, con credenciales Sandbox y datos ficticios. No se crearán proyectos o ramas con costo sin acordarlo previamente.
