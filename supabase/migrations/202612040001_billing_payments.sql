@@ -150,8 +150,19 @@ begin
     return jsonb_build_object('already_processed', true);
   end if;
 
-  if v_payment.status in ('cancelled','refunded','partially_refunded','failed') then
+  if v_payment.status in ('rejected','cancelled','refunded','partially_refunded','failed') then
     raise exception 'El cobro no admite acreditación.';
+  end if;
+
+  -- Las cuentas legacy requieren una transición comercial explícita.
+  -- No convertirlas ni borrar legacy_until por el solo hecho de recibir un pago.
+  if exists (
+    select 1
+    from public.subscriptions
+    where user_id = v_payment.user_id
+      and (status = 'legacy' or legacy_until is not null)
+  ) then
+    raise exception 'La cuenta legacy requiere una transición autorizada antes de activar un plan pago.';
   end if;
 
   if p_currency <> 'ARS' or abs(p_amount - v_payment.amount_ars) >= 0.01 then
