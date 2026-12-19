@@ -106,3 +106,11 @@ No paid services, advertising, domain purchases, legal filings, production datab
 2. Review the complete source and current RLS policies.
 3. Confirm the intended initial customer segment through interviews.
 4. Prepare a proposed NEXO schema and test plan without applying it to production.
+
+
+## Environment and deployment observations (2026-12-19)
+- GitHub repository is accessible with owner-level permissions; a separate `nexo-foundation` branch now contains this plan.
+- Vercel project `obracontrol` exists and reports a latest deployment with READY state. Project-level SSO protection is enabled for all deployments except custom domains. The production URL and public access path need a deliberate smoke test; do not change protection settings without approval.
+- Supabase project `ObraControl` reports `INACTIVE`. Do not assume its data is gone; do not attempt to resume it without owner approval.
+- Supabase project `ObraControl-Pruebas` reports `ACTIVE_HEALTHY` in the project listing, but database inspection returned a hibernated-project response. Further inspection may wake the project and potentially consume resources, so obtain approval before making a wake-triggering request.
+- No Supabase schema, policy, project state, Vercel setting or production deployment was changed during this audit.
